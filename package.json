@@ -45,7 +45,7 @@
     "react": "^18.2.0"
   },
   "scripts": {
-    "test": "node test/store.test.mjs && node test/comfy.test.mjs && node test/service.test.mjs && node test/story.test.mjs && node test/llm.test.mjs && node test/recipe.test.mjs && node test/ffmpeg.test.mjs && node test/api.test.mjs && node test/client.test.mjs"
+    "test": "node test/store.test.mjs && node test/comfy.test.mjs && node test/service.test.mjs && node test/story.test.mjs && node test/llm.test.mjs && node test/recipe.test.mjs && node test/ffmpeg.test.mjs && node test/sidebar.test.mjs && node test/api.test.mjs && node test/client.test.mjs"
   },
   "publishConfig": {
     "access": "public",

@@ -2288,9 +2288,23 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 
 		function View() {
 			const [projects, setProjects] = useState([]);
-			const [selected, setSelected] = useState(null);
+			// 从侧栏点进来时,面板可能刚挂载:先把挂起的目标吃掉
+			const [selected, setSelected] = useState(() => {
+				if (pendingOpenProject !== "") {
+					const id = pendingOpenProject;
+					pendingOpenProject = "";
+					return id;
+				}
+				return null;
+			});
 			// 把"当前打开的项目"广播给侧栏,让它高亮对应那一行
+			const firstBroadcast = useRef(true);
 			useEffect(() => {
+				// 首次挂载且没有选中项时不要广播空值,否则会把刚点出来的高亮冲掉
+				if (firstBroadcast.current) {
+					firstBroadcast.current = false;
+					if (!selected) return;
+				}
 				window.dispatchEvent(new CustomEvent("video-factory:active", { detail: { projectId: selected ?? "" } }));
 			}, [selected]);
 
@@ -2422,8 +2436,11 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 
 		/* ───────── 插件 ───────── */
 
+		// 面板尚未挂载时点「最近视频」:先把请求记下来,挂载后立即消费
+		let pendingOpenProject = "";
+
 		/** 侧栏「最近视频」:照工作台「最近任务」的位置注入,点一下直接进项目。 */
-		function installSidebarRecentVideos(ctx) {
+		function installSidebarRecentVideos(ctx, options = {}) {
 			if (typeof document === "undefined" || !document.body) return () => undefined;
 			let disposed = false;
 			let section = null;
@@ -2442,6 +2459,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			};
 
 			const openProject = (projectId) => {
+				pendingOpenProject = projectId;
 				try {
 					const layout = ctx.get?.("layout");
 					layout?.selectPanel?.("video-factory");
@@ -2519,6 +2537,8 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 
 			const ensure = () => {
 				if (disposed) return;
+				// 页面正在卸载 / 无 DOM 环境时安静退出,别让定时器抛异常
+				if (typeof document === "undefined" || !document.body) return;
 				if (!section) build();
 				if (section.isConnected) return;
 				const region = document.querySelector('[class*="regionArea"]');
@@ -2534,25 +2554,34 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 					? new MutationObserver(() => ensure())
 					: { observe() {}, disconnect() {} };
 			observer.observe(document.body, { childList: true, subtree: true });
-			window.addEventListener("focus", () => void load());
+			const onFocus = () => void load();
+			window.addEventListener("focus", onFocus);
 			const onActive = (event) => {
 				activeProjectId = typeof event?.detail?.projectId === "string" ? event.detail.projectId : "";
 				markActive();
 			};
 			window.addEventListener("video-factory:active", onActive);
-			timer = setInterval(() => {
-				ensure();
-				void load();
-			}, 30_000);
+			if (options.poll !== false) {
+				timer = setInterval(() => {
+					ensure();
+					void load();
+				}, 30_000);
+			}
 			ensure();
-			void load();
-			return () => {
+			const dispose = () => {
 				disposed = true;
 				observer.disconnect();
+				window.removeEventListener("focus", onFocus);
 				window.removeEventListener("video-factory:active", onActive);
 				if (timer) clearInterval(timer);
 				section?.remove();
 			};
+			// 测试用:手动触发刷新与高亮,不依赖定时器
+			dispose.refresh = () => load();
+			dispose.markActive = () => markActive();
+			dispose.ensure = () => ensure();
+			void load();
+			return dispose;
 		}
 
 		function apply(ctx) {
@@ -2582,6 +2611,6 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			ctx.slots.inject("main", () => ctx.slots.register({ name: "main", key: "video-factory", locale: NS }, View));
 		}
 
-		return { name: "video-factory", inject, apply, __test: { api, fileUrl, aspectOf, ZH, EN, ShotCard, BatchBar, InjectDialog } };
+		return { name: "video-factory", inject, apply, __test: { api, fileUrl, thumbUrl, aspectOf, ZH, EN, ShotCard, BatchBar, InjectDialog, installSidebarRecentVideos, View } };
 	},
 });
