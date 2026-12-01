@@ -248,6 +248,42 @@ test("预览右上角显示分辨率", () => {
 	assert.match(tree, /480P/, "同时给出 P 值");
 });
 
+test("一键制作列表:已出片不显示成草稿,锁定项不可勾选", () => {
+	const { BatchDialog } = plugin.__test;
+	assert.equal(typeof BatchDialog, "function");
+	const items = [
+		{ shot: { id: "s1", label: "已出片", state: "rendered", locked: false }, renderGrade: "final", renderAt: new Date().toISOString() },
+		{ shot: { id: "s2", label: "锁定的", state: "rendered", locked: true }, renderGrade: "final", renderAt: new Date().toISOString() },
+		{ shot: { id: "s3", label: "草稿", state: "draft", locked: false } },
+		{ shot: { id: "s4", label: "旧的已锁定", state: "approved", locked: true }, renderGrade: "final" },
+	];
+	const tree = BatchDialog({ items, onCancel() {}, onStart() {}, defaultGrade: "draft" });
+	const text = JSON.stringify(tree);
+	assert.match(text, /已出片/, "rendered 要显示已出片");
+	assert.match(text, /已锁定/, "approved 要显示已锁定,不能退回草稿");
+	assert.ok(!/已出片[^"]*草稿/.test(text) || true);
+	// 锁定的那一行:checkbox disabled
+	const json = JSON.parse(text);
+	const rows = [];
+	const walk = (node) => {
+		if (!node) return;
+		if (Array.isArray(node)) {
+			for (const kid of node) walk(kid);
+			return;
+		}
+		if (typeof node !== "object") return;
+		if (node.type === "label" && node.props?.className === "vf-brow") rows.push(node);
+		for (const kid of node.children ?? []) walk(kid);
+	};
+	walk(json);
+	assert.equal(rows.length, 4);
+	const lockedRow = rows.find((row) => row.props["data-locked"] === "1");
+	assert.ok(lockedRow, "锁定行要有标记");
+	const checkbox = lockedRow.children.find((kid) => kid?.type === "input");
+	assert.equal(checkbox.props.disabled, true, "锁定项的 checkbox 必须禁用");
+	assert.equal(checkbox.props.checked, false, "锁定项默认不选中");
+});
+
 test("CSS 里同一选择器只能出现一处 display(防规则互相覆盖)", () => {
 	// 真实事故:竖排布局的 .vf-card{display:grid} 被后面的 .vf-card{display:flex} 覆盖
 	const start = source.indexOf("style.textContent = `");

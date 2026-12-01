@@ -51,6 +51,7 @@ export function apply(ctx, rawConfig) {
 		try {
 			for (const project of service.listProjects()) {
 				await service.reconcile(project.id).catch(() => {});
+				await service.migrateShotLocks(project.id).catch(() => {});
 				await service.healStuckShots(project.id).catch(() => {});
 			}
 		} catch (error) {

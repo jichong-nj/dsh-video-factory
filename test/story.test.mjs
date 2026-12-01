@@ -891,6 +891,24 @@ await test("一键制作可以跳着选(shotIds)", async () => {
 	assert.ok(!status.results.some((item) => item.shot === shots.ids[1]), "未选中的镜不该跑");
 });
 
+await test("旧的 approved 状态会迁移成 locked", async () => {
+	const svc = new VideoService({ root, comfyUrl: baseUrl, git: false, pollIntervalMs: 10, logger: { info() {}, warn() {} } });
+	const p = await svc.createProject({ name: "迁移锁定", aspect: "9:16", resolution: "720x1280" });
+	await svc.writeScript(p.id, { text: "## 一\n甲。\n\n## 二\n乙。" });
+	const shots = await svc.applyStoryboard(p.id, [
+		{ label: "一", beat: "甲", prompt: { positive: "第一个画面,足够长。" } },
+		{ label: "二", beat: "乙", prompt: { positive: "第二个画面,足够长。" } },
+	]);
+	const project = svc.store.resolveProject(p.id);
+	// 模拟旧数据:只有 state,没有 locked
+	svc.store.upsertShot(project, { id: shots.ids[0], state: "approved" });
+	const result = await svc.migrateShotLocks(p.id);
+	assert.equal(result.migrated, 1);
+	const fresh = svc.store.resolveProject(p.id);
+	assert.equal(svc.store.getShot(fresh, shots.ids[0]).locked, true, "approved 要补上 locked");
+	assert.equal(svc.store.getShot(fresh, shots.ids[1]).locked ?? false, false, "没锁的不要误伤");
+});
+
 await test("成片导出仍然可用", async () => {
 	const detail = await service.getProject(project.id);
 	const asset = detail.assets[0];

@@ -302,6 +302,8 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 .vf-blist{display:flex;flex-direction:column;gap:2px;max-height:46vh;overflow:auto;margin:8px 0;border:1px solid var(--dsw-alias-border-l3);border-radius:8px;padding:4px;}
 .vf-brow{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:6px;cursor:pointer;}
 .vf-brow[data-on="1"]{background:color-mix(in srgb,var(--dsw-alias-state-business-primary,#2f6fed) 8%,transparent);}
+.vf-brow[data-locked="1"]{opacity:.55;cursor:not-allowed;}
+.vf-brow[data-locked="1"] input{cursor:not-allowed;}
 .vf-brow input{accent-color:var(--dsw-alias-state-business-primary,#2f6fed);}
 .vf-brow .vf-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .vf-vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px;max-height:52vh;overflow:auto;padding:2px;margin:8px 0;}
@@ -365,6 +367,17 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 		}
 
 		/* ───────── 小组件 ───────── */
+
+		/** 批量列表里每一行的状态:分镜状态 + 档位 + 时间。 */
+		function batchRowMeta(item, t) {
+			const state = item.shot?.state ?? "draft";
+			const key = `state.${state}`;
+			const label = typeof t(key) === "string" && t(key) !== key ? t(key) : t("state.draft");
+			const grade = item.renderGrade ? ` · ${item.renderGrade === "final" ? t("gradeFinal") : t("gradeDraft")}` : "";
+			const when = item.renderAt ? ` · ${new Date(item.renderAt).toLocaleDateString()}` : "";
+			return `${label}${grade}${when}`;
+		}
+
 
 		/**
 		 * 带 @ 补全的文本框:输入 @ 时列出可引用的实体。
@@ -1336,7 +1349,8 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 		/** 一键制作:选起止分镜。 */
 		function BatchDialog({ items, onCancel, onStart, defaultGrade }) {
 			// 默认全选;可逐个勾选(支持跳选),也可以一键全选/全不选
-			const [picked, setPicked] = useState(() => new Set(items.map((item) => item.shot.id)));
+			const selectable = items.filter((item) => item.shot.locked !== true).map((item) => item.shot.id);
+			const [picked, setPicked] = useState(() => new Set(selectable));
 			const [grade, setGrade] = useState(defaultGrade ?? "draft");
 			const toggle = (id) => {
 				setPicked((prev) => {
@@ -1346,7 +1360,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 					return next;
 				});
 			};
-			const allOn = picked.size === items.length;
+			const allOn = picked.size === selectable.length && selectable.length > 0;
 			return h(
 				"div",
 				{ className: "vf-mask", role: "dialog", "aria-modal": "true" },
@@ -1365,7 +1379,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 							{
 								className: "vf-btn",
 								type: "button",
-								onClick: () => setPicked(allOn ? new Set() : new Set(items.map((item) => item.shot.id))),
+								onClick: () => setPicked(allOn ? new Set() : new Set(selectable)),
 							},
 							allOn ? t("batchClearAll") : t("batchSelectAll"),
 						),
@@ -1373,24 +1387,29 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 					h(
 						"div",
 						{ className: "vf-blist" },
-						items.map((item) =>
-							h(
+						items.map((item) => {
+							const lockedShot = item.shot.locked === true;
+							return h(
 								"label",
-								{ key: item.shot.id, className: "vf-brow", "data-on": picked.has(item.shot.id) ? "1" : "0" },
+								{
+									key: item.shot.id,
+									className: "vf-brow",
+									"data-on": picked.has(item.shot.id) ? "1" : "0",
+									"data-locked": lockedShot ? "1" : "0",
+									title: lockedShot ? t("lockHint") : "",
+								},
 								h("input", {
 									type: "checkbox",
 									checked: picked.has(item.shot.id),
-									onChange: () => toggle(item.shot.id),
+									disabled: lockedShot,
+									onChange: () => (lockedShot ? null : toggle(item.shot.id)),
 								}),
 								h("span", { className: "vf-id" }, item.shot.id),
 								h("span", { className: "vf-label" }, item.shot.label || item.shot.beat || ""),
-								h(
-									"span",
-									{ className: "vf-hint" },
-									`${item.shot.state === "rendered" ? t("state.rendered") : t("state.draft")}${item.renderGrade ? ` · ${item.renderGrade === "final" ? t("gradeFinal") : t("gradeDraft")}` : ""}`,
-								),
-							),
-						),
+								lockedShot ? h("span", { className: "vf-badge warn" }, `🔒 ${t("lockedBadge")}`) : null,
+								h("span", { className: "vf-hint" }, batchRowMeta(item, t)),
+							);
+						}),
 					),
 					h(
 						"div",
@@ -2611,6 +2630,6 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			ctx.slots.inject("main", () => ctx.slots.register({ name: "main", key: "video-factory", locale: NS }, View));
 		}
 
-		return { name: "video-factory", inject, apply, __test: { api, fileUrl, thumbUrl, aspectOf, ZH, EN, ShotCard, BatchBar, InjectDialog, installSidebarRecentVideos, View } };
+		return { name: "video-factory", inject, apply, __test: { api, fileUrl, thumbUrl, aspectOf, ZH, EN, ShotCard, BatchBar, BatchDialog, InjectDialog, installSidebarRecentVideos, View } };
 	},
 });
