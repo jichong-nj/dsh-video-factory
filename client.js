@@ -85,7 +85,7 @@ window.__ModuleLoader__.load({
 			savedLocal: "已保存",
 			stop: "停止", stopping: "正在停止…", busyBatch: "一键制作正在运行,先停止或等它结束", busyRender: "还有镜头正在生成,等它完成",
 			batchProgress: "{done}/{total}", batchCurrent: "正在生成 {id}", batchStopped: "已停止", batchIdle: "准备中…", batchInterrupted: "已中断(插件重载)", batchFailedCount: "失败 {n} 镜", batchResume: "继续", batchRemaining: "剩 {n} 镜", activeTitle: "正在生成", activeQueued: "排队第 {n}", activeStop: "停止这一镜",
-			batch: "一键制作", batchStart: "开始制作", batchSelectAll: "全选", batchClearAll: "全不选", batchPicked: "已选 {n}/{total} 镜", gradeDraft: "预览", gradeFinal: "成品", gradeLabel: "档位", renderDraft: "生成预览", renderFinal: "生成成品", versions: "历史版本", pickThenConfirm: "点缩略图预览,点右下角圆圈选中,再点确定", confirm: "确定", versionPick: "选择一个版本播放", setDefault: "设为默认", isDefault: "默认",
+			batch: "一键制作", batchStart: "开始制作", batchSelectAll: "全选", batchClearAll: "全不选", batchPicked: "已选 {n}/{total} 镜", batchLockedCount: "{n} 已锁定", gradeDraft: "预览", gradeFinal: "成品", gradeLabel: "档位", renderDraft: "生成预览", renderFinal: "生成成品", versions: "历史版本", pickThenConfirm: "点缩略图预览,点右下角圆圈选中,再点确定", confirm: "确定", versionPick: "选择一个版本播放", setDefault: "设为默认", isDefault: "默认",
 			playVersion: "播放", lockHint: "锁定后禁止编辑与重渲,需先解锁", lockedBadge: "已锁定", lockNow: "锁定此镜", unlockNow: "解锁", batchWorking: "正在按顺序制作", batchStarting: "提交中…",
 			batchDone: "完成 {n} 镜", batchFailed: "{n} 镜失败", fromShot: "起始分镜", toShot: "结束分镜",
 			batchHint: "ComfyUI 单队列,会一镜一镜串行跑;失败的镜头不会中断后续。",
@@ -145,7 +145,7 @@ window.__ModuleLoader__.load({
 			editEntity: "Edit", descEmpty: "No profile yet", addImages: "Add images", saveMeta: "Save profile",
 			savedLocal: "Saved",
 			stop: "Stop", stopping: "Stopping…", busyBatch: "A batch is running — stop it or wait for it to finish", busyRender: "Another shot is still rendering — wait for it", batchProgress: "{done}/{total}", batchCurrent: "Rendering {id}", batchStopped: "Stopped", batchIdle: "Starting…", batchInterrupted: "Interrupted (plugin reload)", batchFailedCount: "{n} failed", batchResume: "Resume", batchRemaining: "{n} left", activeTitle: "Rendering", activeQueued: "queue #{n}", activeStop: "Stop this render",
-			batch: "Make all", batchStart: "Start", batchSelectAll: "Select all", batchClearAll: "Clear", batchPicked: "{n}/{total} selected", gradeDraft: "Preview", gradeFinal: "Final", gradeLabel: "Grade", renderDraft: "Preview render", renderFinal: "Final render", versions: "Versions", pickThenConfirm: "Tap a tile to preview, tap the circle to select, then confirm", confirm: "Confirm", versionPick: "Pick a version to play", setDefault: "Set default", isDefault: "default",
+			batch: "Make all", batchStart: "Start", batchSelectAll: "Select all", batchClearAll: "Clear", batchPicked: "{n}/{total} selected", batchLockedCount: "{n} locked", gradeDraft: "Preview", gradeFinal: "Final", gradeLabel: "Grade", renderDraft: "Preview render", renderFinal: "Final render", versions: "Versions", pickThenConfirm: "Tap a tile to preview, tap the circle to select, then confirm", confirm: "Confirm", versionPick: "Pick a version to play", setDefault: "Set default", isDefault: "default",
 			playVersion: "Play", lockHint: "Locked shots cannot be edited or re-rendered until unlocked", lockedBadge: "Locked", lockNow: "Lock", unlockNow: "Unlock", batchWorking: "Rendering in order", batchStarting: "Submitting…",
 			batchDone: "{n} shots done", batchFailed: "{n} failed", fromShot: "From shot", toShot: "To shot",
 			batchHint: "ComfyUI runs a single queue, so shots render one after another; a failure does not stop the rest.",
@@ -299,8 +299,13 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 .vf-chip.res{margin-left:auto;background:#000000b8;}
 .vf-chip.res.solid{margin-left:0;position:absolute;top:6px;right:6px;background:#000000c8;}
 .vf-vwrap{position:relative;display:block;}
-.vf-blist{display:flex;flex-direction:column;gap:2px;max-height:46vh;overflow:auto;margin:8px 0;border:1px solid var(--dsw-alias-border-l3);border-radius:8px;padding:4px;}
-.vf-brow{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:6px;cursor:pointer;}
+.vf-blist{display:flex;flex-direction:column;gap:1px;flex:1;min-height:0;overflow:auto;padding:8px 12px;}
+.vf-brow-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;}
+.vf-modal.batch{width:min(560px,calc(100vw - 48px));max-height:78vh;padding:0;gap:0;overflow:hidden;}
+.vf-batch-head{display:flex;flex-direction:column;gap:6px;padding:18px 20px 12px;border-bottom:1px solid var(--dsw-alias-border-l3);}
+.vf-brow-count{font-size:12px;font-weight:600;}
+.vf-batch-foot{display:flex;align-items:center;gap:8px;padding:12px 20px;border-top:1px solid var(--dsw-alias-border-l3);background:var(--dsw-alias-bg-layer-1);}
+.vf-brow{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:6px;cursor:pointer;}
 .vf-brow[data-on="1"]{background:color-mix(in srgb,var(--dsw-alias-state-business-primary,#2f6fed) 8%,transparent);}
 .vf-brow[data-locked="1"]{opacity:.55;cursor:not-allowed;}
 .vf-brow[data-locked="1"] input{cursor:not-allowed;}
@@ -1361,27 +1366,38 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 				});
 			};
 			const allOn = picked.size === selectable.length && selectable.length > 0;
+			const grades = new Set(items.map((item) => item.renderGrade).filter(Boolean));
+			const showGrade = grades.size > 1;
 			return h(
 				"div",
 				{ className: "vf-mask", role: "dialog", "aria-modal": "true" },
 				h(
 					"div",
-					{ className: "vf-modal" },
-					h("div", { className: "vf-modal-title" }, t("batch")),
-					h("div", { className: "vf-hint" }, t("batchHint")),
+					{ className: "vf-modal batch" },
 					h(
 						"div",
-						{ className: "vf-row" },
-						h("span", { className: "vf-hint" }, t("batchPicked", { n: picked.size, total: items.length })),
-						h("span", { className: "vf-spacer" }),
+						{ className: "vf-batch-head" },
+						h("div", { className: "vf-modal-title" }, t("batch")),
+						h("div", { className: "vf-hint" }, t("batchHint")),
 						h(
-							"button",
-							{
-								className: "vf-btn",
-								type: "button",
-								onClick: () => setPicked(allOn ? new Set() : new Set(selectable)),
-							},
-							allOn ? t("batchClearAll") : t("batchSelectAll"),
+							"div",
+							{ className: "vf-row" },
+							h(
+								"span",
+								{ className: "vf-brow-count" },
+								t("batchPicked", { n: picked.size, total: items.length }),
+								items.length > selectable.length ? h("span", { className: "vf-hint" }, ` · ${t("batchLockedCount", { n: items.length - selectable.length })}`) : null,
+							),
+							h("span", { className: "vf-spacer" }),
+							h(
+								"button",
+								{
+									className: "vf-btn",
+									type: "button",
+									onClick: () => setPicked(allOn ? new Set() : new Set(selectable)),
+								},
+								allOn ? t("batchClearAll") : t("batchSelectAll"),
+							),
 						),
 					),
 					h(
@@ -1389,6 +1405,13 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 						{ className: "vf-blist" },
 						items.map((item) => {
 							const lockedShot = item.shot.locked === true;
+							const state = item.shot.state ?? "draft";
+							const tone = state === "rendered" ? "ok" : state === "approved" ? "warn" : state === "rendering" ? "warn" : "";
+							const stateLabel = (() => {
+								const key = `state.${state}`;
+								const label = t(key);
+								return label === key ? t("state.draft") : label;
+							})();
 							return h(
 								"label",
 								{
@@ -1404,25 +1427,21 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 									disabled: lockedShot,
 									onChange: () => (lockedShot ? null : toggle(item.shot.id)),
 								}),
-								h("span", { className: "vf-id" }, item.shot.id),
-								h("span", { className: "vf-label" }, item.shot.label || item.shot.beat || ""),
-								lockedShot ? h("span", { className: "vf-badge warn" }, `🔒 ${t("lockedBadge")}`) : null,
-								h("span", { className: "vf-hint" }, batchRowMeta(item, t)),
+								h("span", { className: "vf-brow-title" }, item.shot.label || item.shot.beat || item.shot.id),
+								showGrade && item.renderGrade ? h("span", { className: "vf-badge" }, item.renderGrade === "final" ? t("gradeFinal") : t("gradeDraft")) : null,
+								h("span", { className: `vf-badge ${tone}` }, stateLabel),
 							);
 						}),
 					),
 					h(
 						"div",
-						{ className: "vf-inline" },
+						{ className: "vf-batch-foot" },
 						h("span", { className: "vf-hint" }, t("gradeLabel")),
 						h("select", { value: grade, onChange: (e) => setGrade(e.target.value) },
 							h("option", { value: "draft" }, t("gradeDraft")),
 							h("option", { value: "final" }, t("gradeFinal")),
 						),
-					),
-					h(
-						"div",
-						{ className: "vf-row" },
+						h("span", { className: "vf-spacer" }),
 						h(
 							"button",
 							{

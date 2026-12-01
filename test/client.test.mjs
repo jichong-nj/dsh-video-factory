@@ -284,6 +284,20 @@ test("一键制作列表:已出片不显示成草稿,锁定项不可勾选", () 
 	assert.equal(checkbox.props.checked, false, "锁定项默认不选中");
 });
 
+test("一键制作弹窗只有一个底部操作条", () => {
+	const { BatchDialog } = plugin.__test;
+	const items = [
+		{ shot: { id: "s1", label: "镜头1", state: "rendered", locked: false }, renderGrade: "final" },
+		{ shot: { id: "s2", label: "镜头2", state: "draft", locked: false } },
+	];
+	const tree = BatchDialog({ items, onCancel() {}, onStart() {}, defaultGrade: "draft" });
+	const json = JSON.stringify(tree);
+	// 事故:改造版式时旧的操作条没删,弹窗底部出现两组按钮
+	assert.equal((json.match(/开始制作/g) ?? []).length, 1, "开始制作只能有一个");
+	assert.equal((json.match(/取消/g) ?? []).length, 1, "取消只能有一个");
+	assert.equal((tree.children ?? []).length, 1, "遮罩下只能挂一个弹窗");
+});
+
 test("CSS 里同一选择器只能出现一处 display(防规则互相覆盖)", () => {
 	// 真实事故:竖排布局的 .vf-card{display:grid} 被后面的 .vf-card{display:flex} 覆盖
 	const start = source.indexOf("style.textContent = `");
