@@ -53,10 +53,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/jichong/dsh-video-factory.git"
+    "url": "git+https://github.com/jichong-nj/dsh-video-factory.git"
   },
-  "homepage": "https://github.com/jichong/dsh-video-factory#readme",
+  "homepage": "https://github.com/jichong-nj/dsh-video-factory#readme",
   "bugs": {
-    "url": "https://github.com/jichong/dsh-video-factory/issues"
+    "url": "https://github.com/jichong-nj/dsh-video-factory/issues"
   }
 }
