@@ -919,6 +919,7 @@ await test("角色音色样本会进渲染:上传音频 + 提示词加 <Audio N>
 		{ projectId: p.id },
 	);
 	const asset = await svc.addAsset(p.id, { kind: "cast", entityId: "c-ant", label: "大象", sourcePath: image });
+	await svc.upsertShot(p.id, { id: shots.ids[0], dialogue: [{ speaker: "大象", line: "我渴了" }] });
 	// 造一段音色样本(内容不重要,能复制进去即可)
 	const voiceFile = path.join(root, "voice.wav");
 	fs.writeFileSync(voiceFile, Buffer.from("RIFF....WAVEfmt ", "utf8"));
