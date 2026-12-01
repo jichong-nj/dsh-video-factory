@@ -1,0 +1,62 @@
+{
+  "name": "dsh-video-factory",
+  "version": "0.1.2",
+  "description": "Local video factory for DSH: projects, storyboard shots, reference entities, ComfyUI recipes, renders, trims and film export",
+  "license": "MIT",
+  "author": "jichong-nj",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "video",
+    "video-factory",
+    "storyboard",
+    "comfyui"
+  ],
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./icon": "./icon.svg",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "lib",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md"
+  ],
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    }
+  },
+  "peerDependencies": {
+    "react": "^18.2.0"
+  },
+  "scripts": {
+    "test": "node test/store.test.mjs && node test/comfy.test.mjs && node test/service.test.mjs && node test/story.test.mjs && node test/llm.test.mjs && node test/recipe.test.mjs && node test/ffmpeg.test.mjs && node test/api.test.mjs && node test/client.test.mjs"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jichong/dsh-video-factory.git"
+  },
+  "homepage": "https://github.com/jichong/dsh-video-factory#readme",
+  "bugs": {
+    "url": "https://github.com/jichong/dsh-video-factory/issues"
+  }
+}

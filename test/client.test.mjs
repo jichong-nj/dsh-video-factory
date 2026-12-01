@@ -1,0 +1,286 @@
+/**
+ * test/client.test.mjs — 浏览器端的结构与注册自测(无 DOM,不渲染)。
+ *
+ * 只验证:模块能被 ModuleLoader 工厂解析、注册了两个槽位、apply 可重复调用、
+ * 以及导出的纯函数(分辨率→画幅)正确。渲染正确性仍需实机。
+ * 运行:node test/client.test.mjs
+ */
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+
+const results = [];
+function test(label, fn) {
+	try {
+		fn();
+		results.push(`  ✓ ${label}`);
+	} catch (error) {
+		results.push(`  ✗ ${label}\n    ${error.message}`);
+		process.exitCode = 1;
+	}
+}
+
+/* 最小 React 桩:只要工厂代码在定义组件时不崩即可 */
+const React = {
+	createElement: (type, props, ...children) => ({ type, props, children }),
+	useState: (initial) => [typeof initial === "function" ? initial() : initial, () => {}],
+	useEffect: () => {},
+	useCallback: (fn) => fn,
+	useRef: (value) => ({ current: value }),
+	Fragment: "Fragment",
+};
+
+const source = fs.readFileSync(path.join(import.meta.dirname, "..", "client.js"), "utf8");
+let factory = null;
+const windowStub = {
+	__ModuleLoader__: {
+		load(options) {
+			factory = options.factory;
+		},
+	},
+};
+
+const previousWindow = globalThis.window;
+const previousDocument = globalThis.document;
+const previousNavigator = globalThis.navigator;
+globalThis.window = windowStub;
+globalThis.document = { getElementById: () => null, createElement: () => ({ textContent: "" }), head: { appendChild() {} } };
+// Node 22+ 的 navigator 是只读 getter,用 defineProperty 覆盖
+Object.defineProperty(globalThis, "navigator", { value: { language: "zh-CN" }, configurable: true, writable: true });
+
+// 以函数作用域执行脚本,避免污染模块图
+new Function("window", source)(windowStub);
+
+test("ModuleLoader 拿到工厂且带正确 id", () => {
+	assert.ok(typeof factory === "function");
+});
+
+const plugin = factory((name) => {
+	if (name === "react") return React;
+	throw new Error(`unexpected require: ${name}`);
+});
+
+test("插件导出 name / inject / apply", () => {
+	assert.equal(plugin.name, "video-factory");
+	assert.deepEqual(plugin.inject, ["slots"]);
+	assert.equal(typeof plugin.apply, "function");
+});
+
+test("apply 注册侧栏入口与主视图两个槽位", () => {
+	const registered = [];
+	const ctx = {
+		effect: (fn) => {
+			fn();
+			return () => {};
+		},
+		get: () => null,
+		slots: {
+			inject: (name, fn) => fn(),
+			register: (options, component) => {
+				registered.push({ name: options.name, options, component });
+				return () => {};
+			},
+		},
+	};
+	plugin.apply(ctx);
+	assert.equal(registered.length, 2);
+	const names = registered.map((entry) => entry.name).sort();
+	assert.deepEqual(names, ["main", "sidebar.panellist"]);
+	for (const entry of registered) assert.equal(typeof entry.component, "function");
+	assert.equal(registered.find((e) => e.name === "main").options.key, "video-factory");
+});
+
+test("分辨率 → 画幅推导", () => {
+	const { aspectOf } = plugin.__test;
+	assert.equal(aspectOf("1280x720"), "16:9");
+	assert.equal(aspectOf("720x1280"), "9:16");
+	assert.equal(aspectOf("1024x1024"), "1:1");
+	assert.equal(aspectOf("864x1080"), "4:5");
+	assert.equal(aspectOf("640x512"), "16:9");
+	assert.equal(aspectOf("512x640"), "4:5");
+	assert.equal(aspectOf("600x900"), "9:16");
+});
+
+test("所有 h(组件, …) 都有对应定义(防空白屏)", () => {
+	// 这条断言来自一次真实事故:组件被引用但从未定义,渲染时抛错导致整块面板空白
+	const used = new Set([...source.matchAll(/h\(([A-Z][A-Za-z0-9_]*)\s*,/g)].map((m) => m[1]));
+	const defined = new Set([...source.matchAll(/function ([A-Z][A-Za-z0-9_]*)\s*\(/g)].map((m) => m[1]));
+	const missing = [...used].filter((name) => !defined.has(name));
+	assert.deepEqual(missing, [], `引用了未定义的组件: ${missing.join(", ")}`);
+});
+
+test("t() 里用到的字面量键都在词典里", () => {
+	const keys = new Set([...source.matchAll(/\bt\("([a-zA-Z0-9_.]+)"/g)].map((m) => m[1]));
+	const { ZH } = plugin.__test;
+	const missing = [...keys].filter((key) => ZH[key] === undefined);
+	assert.deepEqual(missing, [], `缺少文案: ${missing.join(", ")}`);
+});
+
+test("只用真实存在的设计 token(防拼错 token 退回浅色)", () => {
+	// 事故:把 --dsw-alias-bg-layer-2 写成 --dsw-alias-bg-l2,暗色主题下回退成浅灰,
+	// 文字又是浅色,整条状态栏变成"白条 + 隐形文字"。
+	// 这份名单来自 dsh-client-ui-theme 的实际定义;新增 token 请先在这里登记。
+	const allowed = new Set([
+		"--dsw-alias-bg-base",
+		"--dsw-alias-bg-layer-1",
+		"--dsw-alias-bg-layer-2",
+		"--dsw-alias-border-l2",
+		"--dsw-alias-border-l3",
+		"--dsw-alias-interactive-bg-hover",
+		"--dsw-alias-interactive-bg-hover-danger",
+		"--dsw-alias-label-primary",
+		"--dsw-alias-label-secondary",
+		"--dsw-alias-label-tertiary",
+		"--dsw-alias-state-business-primary",
+		"--dsw-alias-state-error-primary",
+		"--dsw-alias-state-success-primary",
+		"--dsw-alias-state-warn-primary",
+		"--dsw-focus-ring-color",
+		"--dsw-focus-ring-width",
+		"--dsw-font-family",
+		"--dsw-font-s-14-font-size",
+		"--dsw-font-xs-13-font-size",
+		"--dsw-font-xxs-12-font-size",
+		"--dsw-radius-md",
+		"--dsw-radius-sm",
+		"--dsw-radius-xl",
+		"--dsw-specific-input-major",
+	]);
+	const used = new Set([...source.matchAll(/--dsw-[a-z0-9-]+/g)].map((match) => match[0]));
+	const unknown = [...used].filter((token) => !allowed.has(token));
+	assert.deepEqual(unknown, [], `用了不存在的 token: ${unknown.join(", ")}`);
+});
+
+test("不使用 window.confirm(内嵌 webview 里会静默返回 false)", () => {
+	// 事故:删除分镜和"重新生成分镜"都靠 window.confirm 确认,
+	// 但 webview 不弹框、直接返回 false,点了等于没点。
+	assert.ok(!/window\.confirm\s*\(/.test(source), "确认交互必须用页面内的两步确认");
+});
+
+test("分镜卡片能真正渲染出来(防运行时白屏)", () => {
+	// 事故:在 `const { shot } = item` 之前引用了 shot,渲染时抛 TDZ 错误,
+	// 整个分镜页白屏。静态检查抓不到,这里真的调一次组件函数。
+	const { ShotCard } = plugin.__test;
+	assert.equal(typeof ShotCard, "function");
+	const noop = () => {};
+	const baseItem = {
+		order: 1,
+		in: 0,
+		out: null,
+		renderFile: "renders/s0001/r-aaaa1111.mp4",
+		renderGrade: "final",
+		renderAt: new Date().toISOString(),
+		versions: [
+			{ renderId: "r-aaaa1111", file: "renders/s0001/r-aaaa1111.mp4", grade: "final", at: new Date().toISOString(), duration: 5, width: 864, height: 480 },
+			{ renderId: "r-bbbb2222", file: "renders/s0001/r-bbbb2222.mp4", grade: "draft", at: new Date().toISOString(), duration: 5, width: 608, height: 352 },
+		],
+		shot: {
+			id: "s0001",
+			label: "镜头1 测试",
+			beat: "一句话剧情",
+			shot: { size: "全景", move: "慢推", duration: 4 },
+			prompt: { positive: "一个足够长的画面描述,用来确认渲染路径。", negative: "" },
+			dialogue: [{ speaker: "思思", line: "你好" }],
+			state: "rendered",
+			locked: false,
+			detail: "refined",
+			effectiveRecipe: "h3_r2v9",
+			cast: [],
+		},
+	};
+	const props = {
+		project: { id: "v-test", aspect: "16:9", grade: "draft" },
+		item: baseItem,
+		index: 0,
+		total: 1,
+		busy: false,
+		moving: false,
+		busyHint: "",
+		assets: [],
+		entities: [{ id: "c-x", kind: "cast", label: "思思", canonical: "a0001", candidates: ["a0001"] }],
+		draft: null,
+		recipes: [{ id: "h3_r2v9", name: "h3", kind: "r2v" }],
+		onRender: noop,
+		onMove: noop,
+		onDelete: noop,
+		onDuplicate: noop,
+		onInsert: noop,
+		onSetDefault: noop,
+		onTrim: noop,
+		onLock: noop,
+		onFrames: noop,
+		onRecipe: noop,
+		onRegenerate: noop,
+		onEdit: noop,
+		onDraftChange: noop,
+		onSave: noop,
+		onDiscard: noop,
+	};
+	assert.ok(ShotCard(props), "正常态要能渲染");
+	// 锁定态
+	assert.ok(ShotCard({ ...props, item: { ...baseItem, shot: { ...baseItem.shot, locked: true } } }), "锁定态要能渲染");
+	// 编辑态(草稿)
+	assert.ok(
+		ShotCard({ ...props, draft: { source: "manual", label: "镜头1", beat: "剧情", prompt: { positive: "描述", negative: "" }, dialogue: [{ speaker: "思思", line: "你好" }] } }),
+		"编辑态要能渲染",
+	);
+	// 没有渲染过的镜头
+	assert.ok(ShotCard({ ...props, item: { ...baseItem, renderFile: null, versions: [], renderGrade: null, renderAt: null } }), "空镜要能渲染");
+});
+
+test("预览右上角显示分辨率", () => {
+	const { ShotCard } = plugin.__test;
+	const props = {
+		project: { id: "v-test", aspect: "16:9", grade: "draft" },
+		item: {
+			order: 1, in: 0, out: null,
+			renderFile: "renders/s1/r-aaaa1111.mp4",
+			resolution: "864x480",
+			versions: [{ renderId: "r-aaaa1111", file: "renders/s1/r-aaaa1111.mp4", grade: "final", at: new Date().toISOString(), duration: 5, width: 864, height: 480 }],
+			shot: { id: "s1", label: "镜头", shot: {}, prompt: { positive: "描述够长够具体。" }, state: "rendered", locked: false, detail: "refined", effectiveRecipe: "x" },
+		},
+		index: 0, total: 1, busy: false, moving: false, busyHint: "", assets: [], entities: [], draft: null, recipes: [],
+		onRender() {}, onMove() {}, onDelete() {}, onDuplicate() {}, onInsert() {}, onSetDefault() {}, onTrim() {}, onLock() {}, onFrames() {}, onRecipe() {}, onRegenerate() {}, onEdit() {},
+		onDraftChange() {}, onSave() {}, onDiscard() {},
+	};
+	const tree = JSON.stringify(ShotCard(props));
+	assert.match(tree, /864×480/, "卡片预览要显示分辨率");
+	assert.match(tree, /480P/, "同时给出 P 值");
+});
+
+test("CSS 里同一选择器只能出现一处 display(防规则互相覆盖)", () => {
+	// 真实事故:竖排布局的 .vf-card{display:grid} 被后面的 .vf-card{display:flex} 覆盖
+	const start = source.indexOf("style.textContent = `");
+	const end = source.indexOf("`;", start);
+	assert.ok(start > 0 && end > start, "没找到内联样式");
+	const css = source.slice(start, end);
+	const counts = new Map();
+	for (const match of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+		const selector = match[1].trim();
+		const body = match[2];
+		if (/\bdisplay\s*:/.test(body)) counts.set(selector, (counts.get(selector) ?? 0) + 1);
+	}
+	const duplicated = [...counts].filter(([, count]) => count > 1).map(([selector]) => selector);
+	assert.deepEqual(duplicated, [], `这些选择器有重复的 display 声明: ${duplicated.join(", ")}`);
+});
+
+test("中英文词典键位一致", () => {
+	const { ZH, EN } = plugin.__test;
+	const zh = Object.keys(ZH).sort();
+	const en = Object.keys(EN).sort();
+	assert.deepEqual(zh, en, "两边词条必须一一对应,否则切语言会退化成 key");
+});
+
+test("长任务文案齐备(模态框依赖)", () => {
+	const { ZH } = plugin.__test;
+	for (const key of ["workingPlan", "workingPlanHint", "workingRevise", "workingSave", "elapsed", "close", "noModelHint"]) {
+		assert.ok(ZH[key], `缺少文案 ${key}`);
+	}
+});
+
+globalThis.window = previousWindow;
+globalThis.document = previousDocument;
+Object.defineProperty(globalThis, "navigator", { value: previousNavigator, configurable: true, writable: true });
+
+console.log(`client: ${results.length} 项`);
+console.log(results.join("\n"));

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Video factory",
+    "description": "From project and script to storyboard and film: split the script into shots, set first and last frames, render each shot through ComfyUI, trim at frame level and export a film.",
+    "detail": "docs/DETAIL.md"
+  }
+}

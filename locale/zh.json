@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "视频工厂",
+    "description": "从项目、剧本到分镜与成片:按场景一键拆分镜、配置首尾帧、用 ComfyUI 逐镜出片、帧级裁剪后导出成片。",
+    "detail": "docs/DETAIL.md"
+  }
+}

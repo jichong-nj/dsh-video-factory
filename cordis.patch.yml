@@ -1,0 +1,10 @@
+# dsh-video-factory — host patch layer.
+#
+# The browser half needs no row here: dsh-client-modules discovers it from
+# `dsh.client` in package.json and serves /plugins/dsh-video-factory/client.js.
+- insert:
+    - id: video-factory
+      name: 'dsh-video-factory'
+      config:
+        root: '~/.dsh/video-factory'
+        comfyUrl: 'http://127.0.0.1:8188'
