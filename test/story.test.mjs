@@ -909,6 +909,30 @@ await test("旧的 approved 状态会迁移成 locked", async () => {
 	assert.equal(svc.store.getShot(fresh, shots.ids[1]).locked ?? false, false, "没锁的不要误伤");
 });
 
+await test("角色音色样本会进渲染:上传音频 + 提示词加 <Audio N>", async () => {
+	const svc = new VideoService({ root, comfyUrl: baseUrl, git: false, pollIntervalMs: 10, logger: { info() {}, warn() {} } });
+	const p = await svc.createProject({ name: "音色", aspect: "9:16", resolution: "720x1280" });
+	await svc.writeScript(p.id, { text: "## 一\n甲。" });
+	const shots = await svc.applyStoryboard(p.id, [{ label: "一", beat: "大象说话", prompt: { positive: "大象站在河边,画面足够长。" } }]);
+	await svc.saveRecipe(
+		{ id: "r2v", kind: "r2v", refs: 1, workflowSource: workflow, needs: ["prompt"], params: { prompt: "1.inputs.text", audio1: "3.inputs.image" } },
+		{ projectId: p.id },
+	);
+	const asset = await svc.addAsset(p.id, { kind: "cast", entityId: "c-ant", label: "大象", sourcePath: image });
+	// 造一段音色样本(内容不重要,能复制进去即可)
+	const voiceFile = path.join(root, "voice.wav");
+	fs.writeFileSync(voiceFile, Buffer.from("RIFF....WAVEfmt ", "utf8"));
+	await svc.setEntityVoice(p.id, { entityId: "c-ant", sourcePath: voiceFile });
+	const entity = svc.store.listEntities(svc.store.resolveProject(p.id)).find((item) => item.id === "c-ant");
+	assert.ok(entity.voice, "实体上要记下音色路径");
+	assert.ok(fs.existsSync(path.join(svc.store.resolveProject(p.id).dir, entity.voice)));
+
+	const started = await svc.render(p.id, { shotId: shots.ids[0], seed: 5 });
+	await svc.waitRender(started.renderId, 15000);
+	const record = svc.store.listRenders(svc.store.resolveProject(p.id), shots.ids[0]).find((item) => item.render_id === started.renderId);
+	assert.ok(record?.inputs?.audio1, "渲染记录要带上音频输入");
+});
+
 await test("成片导出仍然可用", async () => {
 	const detail = await service.getProject(project.id);
 	const asset = detail.assets[0];

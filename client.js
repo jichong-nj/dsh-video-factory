@@ -79,7 +79,7 @@ window.__ModuleLoader__.load({
 			"state.draft": "草稿", "state.keyframe_ok": "关键帧", "state.rendering": "生成中", "state.rendered": "已出片",
 			"state.approved": "已锁定", "state.stale": "待重出",
 			assetLibrary: "素材库", canonical: "基准", setCanonical: "设为基准",
-			entityDesc: "角色设定", entityDescHint: "一段话写清身份、年龄、身高、性格、音色、关系。外貌交给参考图,这里不要重复描写长相。",
+			entityDesc: "角色设定", voiceSample: "音色样本", voiceHint: "3–5 秒单人说话,无背景音;渲染时角色会用这个音色(最多 3 个角色)", clearVoice: "清除音色", voiceSaved: "音色已保存", entityDescHint: "一段话写清身份、年龄、身高、性格、音色、关系。外貌交给参考图,这里不要重复描写长相。",
 			entityDescPlaceholder: "例:6岁女孩,身高1.2米,好奇心强,胆子不小;说话清脆;是动物王国的新女王",
 			editEntity: "编辑", descEmpty: "还没有角色设定", addImages: "补充图片", saveMeta: "保存设定",
 			savedLocal: "已保存",
@@ -140,7 +140,7 @@ window.__ModuleLoader__.load({
 			"state.draft": "Draft", "state.keyframe_ok": "Keyframe", "state.rendering": "Rendering", "state.rendered": "Rendered",
 			"state.approved": "Locked", "state.stale": "Needs re-render",
 			assetLibrary: "Asset library", canonical: "Base", setCanonical: "Set as base",
-			entityDesc: "Character profile", entityDescHint: "One paragraph: identity, age, height, personality, voice, relationships. Appearance comes from the reference image; do not describe looks here.",
+			entityDesc: "Character profile", voiceSample: "Voice sample", voiceHint: "3–5s, single speaker, no background noise; the character will speak with this voice (max 3 per shot)", clearVoice: "Remove voice", voiceSaved: "Voice saved", entityDescHint: "One paragraph: identity, age, height, personality, voice, relationships. Appearance comes from the reference image; do not describe looks here.",
 			entityDescPlaceholder: "e.g. 6-year-old girl, 1.2 m tall, curious and brave; clear child voice; the new queen of the animal kingdom",
 			editEntity: "Edit", descEmpty: "No profile yet", addImages: "Add images", saveMeta: "Save profile",
 			savedLocal: "Saved",
@@ -953,6 +953,54 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 						}),
 					),
 					h("input", { type: "file", accept: "image/*", multiple: true, "aria-label": t("addImages"), onChange: (e) => upload(Array.from(e.target.files ?? [])) }),
+					h("div", { className: "vf-hint" }, `${t("voiceSample")} · ${t("voiceHint")}`),
+					entity.voice ? h("audio", { controls: true, src: fileUrl(project.id, entity.voice), style: { width: "100%" } }) : null,
+					h(
+						"div",
+						{ className: "vf-row" },
+						h("input", {
+							type: "file",
+							accept: "audio/*",
+							"aria-label": t("voiceSample"),
+							onChange: async (event) => {
+								const file = (event.target.files ?? [])[0];
+								if (!file) return;
+								setBusy(true);
+								setError("");
+								try {
+									const query = new URLSearchParams({ project: project.id, voice: "1", entityId: entity.id, filename: file.name });
+									const response = await fetch(`${API}/upload?${query.toString()}`, {
+										method: "POST",
+										headers: { "content-type": file.type || "application/octet-stream" },
+										body: file,
+									});
+									const payload = await response.json().catch(() => null);
+									if (!response.ok || !payload?.ok) throw new Error(payload?.message ?? `上传失败(${response.status})`);
+									await onSaved();
+									setNotice(t("voiceSaved"));
+								} catch (e) {
+									setError(e.message);
+								} finally {
+									setBusy(false);
+								}
+							},
+						}),
+						entity.voice
+							? h(
+									"button",
+									{
+										className: "vf-btn",
+										type: "button",
+										disabled: busy,
+										onClick: async () => {
+											await api("asset.clearVoice", { project: project.id, entityId: entity.id }).catch(() => {});
+											await onSaved();
+										},
+									},
+									t("clearVoice"),
+								)
+							: null,
+					),
 					error ? h("div", { className: "vf-err", role: "alert" }, error) : null,
 					h(
 						"div",
