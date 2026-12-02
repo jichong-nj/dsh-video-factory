@@ -396,6 +396,8 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 		function MentionField({ value, onChange, entities, rows = 5, placeholder }) {
 			const ref = useRef(null);
 			const [menu, setMenu] = useState(null);
+			// 选完角色后给一排"可选动词";不选就保持 @角色(不自动补 -)
+			const [verbMenu, setVerbMenu] = useState(null);
 			const KIND_LABEL = { cast: t("kindCast"), locs: t("kindLocs"), props: t("kindProps"), style: t("kindStyle") };
 
 			const scan = (text, caret) => {
@@ -420,10 +422,26 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 				const inserted = `@${entity.label} `;
 				onChange(head + inserted + tail);
 				setMenu(null);
+				setVerbMenu({ at: head.length + inserted.length });
 				requestAnimationFrame(() => {
 					if (!element) return;
 					element.focus();
 					const pos = head.length + inserted.length;
+					element.setSelectionRange(pos, pos);
+				});
+			};
+
+			const pickVerb = (verb) => {
+				const element = ref.current;
+				const at = verbMenu?.at ?? (element?.selectionStart ?? 0);
+				const text = String(value ?? "");
+				const next = `${text.slice(0, at)}-${verb}:${text.slice(at)}`;
+				onChange(next);
+				setVerbMenu(null);
+				requestAnimationFrame(() => {
+					if (!element) return;
+					element.focus();
+					const pos = at + verb.length + 2;
 					element.setSelectionRange(pos, pos);
 				});
 			};
@@ -471,12 +489,23 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 					placeholder,
 					onChange: (event) => {
 						onChange(event.target.value);
+						setVerbMenu(null);
 						scan(event.target.value, event.target.selectionStart);
 					},
 					onKeyDown,
 					onClick: (event) => scan(event.target.value, event.target.selectionStart),
 					onBlur: () => setTimeout(() => setMenu(null), 120),
 				}),
+				verbMenu
+					? h(
+							"div",
+							{ className: "vf-mention-menu", role: "listbox" },
+							h("div", { className: "vf-mention-item", onMouseDown: (e) => { e.preventDefault(); setVerbMenu(null); } }, "不选,直接打字"),
+							["说", "问", "喊", "回答", "低声说", "大声喊", "嘟囔", "笑道"].map((verb) =>
+								h("div", { key: verb, className: "vf-mention-item", role: "option", onMouseDown: (e) => { e.preventDefault(); pickVerb(verb); } }, verb),
+							),
+						)
+					: null,
 				menu
 					? h(
 							"div",
