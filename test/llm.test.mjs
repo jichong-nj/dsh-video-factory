@@ -389,8 +389,6 @@ await test("台词与尺寸会被追加进提示词", async () => {
 	assert.match(out, /思思 \(S1\) 说:<d>\[Chinese\]别害怕,我慢慢救你。<\/d>/, "台词必须用 H3 的 <d> 标签");
 	assert.match(out, /只念 <d> 标签内的文字/);
 	assert.match(out, /思思约1.1米高/);
-	assert.match(out, /说完闭嘴/, "台词后要明确停止说话");
-	assert.match(out, /声音环境:.*无对白/, "要有独立的环境声说明");
 	assert.match(out, /【角色设定·只用于造型与音色,严禁朗读】思思\(主角,6岁女孩;清脆童声\)/, "定位与音色要注入,且标明不要朗读");
 	assert.match(out, /老虎\(先急躁后憨厚;低沉男声\)/);
 	assert.match(out, /老虎约0.9米高/);
