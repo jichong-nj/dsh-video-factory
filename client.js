@@ -335,7 +335,9 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 .vf-mention-item[data-active="1"]{background:var(--dsw-alias-interactive-bg-hover);}
 .vf-clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.5;}
 .vf-thumbs{display:flex;flex-wrap:wrap;gap:6px;}
-.vf-thumbs .vf-thumb{width:56px;height:56px;object-fit:cover;}
+.vf-thumbs .vf-zoom{position:absolute;right:4px;bottom:4px;width:20px;height:20px;line-height:20px;text-align:center;border-radius:4px;background:#0009;color:#fff;font-size:11px;text-decoration:none;}
+.vf-thumb-btn{position:relative;}
+.vf-thumb{width:56px;height:56px;object-fit:cover;}
 .vf-preview{min-width:0;display:flex;align-items:flex-start;}
 .vf-preview video,.vf-preview .ph{width:100%;}
 .vf-main{min-width:0;display:flex;flex-direction:column;gap:8px;}
@@ -870,7 +872,18 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 													if (!isCanonical) onSetCanonical(entity.id, assetId);
 												},
 												style: { padding: 0, border: "none", background: "transparent", cursor: isCanonical ? "default" : "pointer", position: "relative" },
-											}, h("img", { className: "vf-thumb", src: fileUrl(project.id, asset.path), alt: `${entity.label ?? entity.id} ${assetId}`, style: isCanonical ? { outline: "2px solid var(--dsw-alias-state-success-primary,#2e7d32)" } : null }));
+											}, [
+												h("img", { className: "vf-thumb", src: fileUrl(project.id, asset.path), alt: `${entity.label ?? entity.id} ${assetId}`, style: isCanonical ? { outline: "2px solid var(--dsw-alias-state-success-primary,#2e7d32)" } : null }),
+												h("a", {
+													key: "zoom",
+													className: "vf-zoom",
+													href: fileUrl(project.id, asset.path),
+													target: "_blank",
+													rel: "noreferrer",
+													title: "查看大图",
+													onClick: (e) => e.stopPropagation(),
+												}, "🔍"),
+											]);
 										}),
 									),
 								),
