@@ -21,7 +21,7 @@ import {
 	normalizeShots,
 	verifyTranslation,
 } from "../lib/llm.mjs";
-import { VideoService, appendSceneClauses, checkPrompt, expandMentions } from "../lib/service.mjs";
+import { VideoService, appendSceneClauses, checkPrompt, expandMentions, normalizeDialogueLines } from "../lib/service.mjs";
 import { hasCharacterRefs } from "../lib/llm.mjs";
 
 const results = [];
@@ -495,6 +495,25 @@ overall_soundscape:
 Only natural ambience, no dialogue.
 non_diegetic_music:
 N/A`;
+
+await test("内联台词自愈:叠层 <d> 剥一层、旧 S 编号按本镜顺序重排", async () => {
+	const bindings = [{ index: 1, label: "思思" }, { index: 2, label: "大象" }];
+	// 二次转义套出来的两层 <d> 只留最内层,语言标签只留一个
+	assert.equal(
+		normalizeDialogueLines("<Picture 1> (S1) 说:<d>[Chinese]<d>[Chinese]你好。</d></d>", bindings),
+		"<Picture 1> (S1) 说:<d>[Chinese]你好。</d>",
+	);
+	// 以前按项目顺序编号的 S3,在本镜只有一个人说话时应重排成 S1
+	assert.equal(normalizeDialogueLines("大象 (S3) 说:<d>[Chinese]我渴了。</d>", bindings), "大象 (S1) 说:<d>[Chinese]我渴了。</d>");
+	// 名字和 <Picture N> 指向同一个人时不能拿到两个 S 号
+	const two = normalizeDialogueLines("大象 (S7) 说:<d>[Chinese]你好。</d>\n<Picture 2> (S2) 说:<d>[Chinese]您好。</d>", bindings);
+	assert.match(two, /大象 \(S1\) 说:<d>\[Chinese\]你好。<\/d>\n<Picture 2> \(S1\) 说:/);
+	// 已经规范的行再跑一遍不变(幂等)
+	const once = normalizeDialogueLines("<Picture 1> (S1) 说:<d>[Chinese]你好。</d>", bindings);
+	assert.equal(normalizeDialogueLines(once, bindings), once);
+	// 英文台词不该被加上 [Chinese]
+	assert.equal(normalizeDialogueLines("<Picture 1> (S1) 说:<d>Hello there.</d>", bindings), "<Picture 1> (S1) 说:<d>Hello there.</d>");
+});
 
 await test("翻译提示词:列清硬规则,重试时把报错逐条带上", async () => {
 	const base = buildTranslatePrompt({ prompt: ZH_FINAL });
