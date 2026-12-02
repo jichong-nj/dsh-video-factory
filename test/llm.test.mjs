@@ -496,6 +496,24 @@ Only natural ambience, no dialogue.
 non_diegetic_music:
 N/A`;
 
+await test("景别/运镜没写进正文就补进去,正文已有则不重复", async () => {
+	// 正文只写了镜头语言,没写景别 → 补景别,不重复运镜
+	const shot = { shot: { size: "中景", move: "缓慢横移跟拍" }, prompt: { positive: "x" }, cast: [] };
+	const a = appendSceneClauses("跟拍镜头,@思思 迈步向前。", shot, [], []);
+	assert.match(a, /景别:中景/, "没写景别就要补");
+	assert.ok(!/运镜:/.test(a), "正文已经有镜头语言,不重复");
+	// 两样都没有 → 都补
+	const b = appendSceneClauses("开阔的广场上,人们站成一圈。", { shot: { size: "全景", move: "缓慢上摇" }, prompt: { positive: "x" }, cast: [] }, [], []);
+	assert.match(b, /景别:全景/);
+	assert.match(b, /运镜:镜头缓慢上摇/);
+	// 两样都有 → 一个字都不加
+	const plain = "中景,镜头缓慢推近,孩子抬头。";
+	assert.equal(appendSceneClauses(plain, { shot: { size: "中景", move: "缓慢推近" }, prompt: { positive: "x" }, cast: [] }, [], []), plain);
+	// 台词里出现"推"不算运镜
+	const withDialogue = appendSceneClauses("<Picture 1> (S1) 说:<d>[Chinese]别推我!</d>广场上两人对峙。", { shot: { size: "近景", move: "缓慢推近" }, prompt: { positive: "x" }, cast: [] }, [], [{ index: 1, label: "思思" }]);
+	assert.match(withDialogue, /运镜:镜头缓慢推近/, "台词里的动词不该挡住运镜补全");
+});
+
 await test("内联台词自愈:叠层 <d> 剥一层、旧 S 编号按本镜顺序重排", async () => {
 	const bindings = [{ index: 1, label: "思思" }, { index: 2, label: "大象" }];
 	// 二次转义套出来的两层 <d> 只留最内层,语言标签只留一个
