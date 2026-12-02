@@ -247,12 +247,25 @@ test("分镜卡片能真正渲染出来(防运行时白屏)", () => {
 	assert.match(enTree, /生成 ▾/, "按钮文案带小箭头");
 	assert.ok(!/生成预览|生成成品|生成高清/.test(enTree), "三个档位不该再各占一个按钮");
 	assert.ok(!/"className":"vf-menu"/.test(enTree), "菜单默认不展开");
-	// 翻译按钮只有一处,且在中英对照区里(不在底部操作条)
-	assert.equal((enTree.match(/翻译成英文|重新翻译/g) ?? []).length, 1, "翻译按钮只留一个");
-	// 没有英文时右栏给占位,按钮仍在
+	// 展开是只读:没有任何翻译按钮(只有"只读"提示),也没有编辑入口
+	assert.ok(!/"翻译成英文"|"重新翻译"|"翻译中…"/.test(enTree), "只读态不该有翻译按钮");
+	assert.match(enTree, /"编辑"/, "展开态给出编辑入口");
+	assert.match(folded, /"编辑"/, "收起时也能直接进编辑");
 	const noEnTree = JSON.stringify(ShotCard({ ...props, item: baseItem, initialOpen: true }));
 	assert.match(noEnTree, /vf-prompt-cols/);
 	assert.match(noEnTree, /尚未翻译/, "没翻译时要有占位");
+
+	// 编辑态才是改和译的地方:左栏可编辑,右栏英文只读,翻译按钮在右栏标题旁
+	const editTree = JSON.stringify(
+		ShotCard({ ...props, item: enItem, initialOpen: true, draft: { source: "manual", label: "镜头1", beat: "剧情", prompt: { positive: "一个足够长的画面描述。", negative: "" } } }),
+	);
+	assert.match(editTree, /vf-prompt-cols/, "编辑态也用左右两栏");
+	assert.match(editTree, /textarea/, "左栏是可编辑的提示词输入");
+	assert.match(editTree, /"编辑中"/, "编辑态要有标识");
+	assert.ok(!/▸ 展开|▾ 收起/.test(editTree), "编辑态不显示展开/收起");
+	assert.match(editTree, /"翻译成英文"|"重新翻译"/, "编辑态要给翻译按钮");
+	assert.match(editTree, /<Subject 1> is Sisi/, "右栏仍然显示英文定稿");
+	assert.match(editTree, /"保存"|"保存方案"/, "编辑态有保存按钮");
 });
 
 test("预览右上角显示分辨率", () => {

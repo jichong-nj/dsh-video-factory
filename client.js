@@ -91,7 +91,10 @@ window.__ModuleLoader__.load({
 			batchProgress: "{done}/{total}", batchCurrent: "正在生成 {id}", batchStopped: "已停止", batchIdle: "准备中…", batchInterrupted: "已中断(插件重载)", batchFailedCount: "失败 {n} 镜", batchResume: "继续", batchRemaining: "剩 {n} 镜", activeTitle: "正在生成", activeQueued: "排队第 {n}", activeStop: "停止这一镜",
 			batch: "一键制作", batchStart: "开始制作", batchSelectAll: "全选", batchClearAll: "全不选", batchPicked: "已选 {n}/{total} 镜", batchLockedCount: "{n} 已锁定", gradeDraft: "预览", gradeFinal: "成品", gradeHigh: "高清 · 原生 1056×608", gradeHd: "超分 · 放大 1728×960", gradeLabel: "档位", renderDraft: "生成预览", renderFinal: "生成成品", renderHigh: "生成高清", renderUpscale: "超分",
 			renderBtn: "生成", renderMenuHint: "选一个档位出片:预览 0.2MP / 成品 0.4MP / 高清 0.6MP",
-			renderDraftHint: "0.2MP · 最快,先看构图", renderFinalHint: "0.4MP · 正片用", renderHighHint: "0.6MP · 本机上限", versions: "历史版本", pickThenConfirm: "点缩略图预览,点右下角圆圈选中,再点确定", confirm: "确定", versionPick: "选择一个版本播放", setDefault: "设为默认", isDefault: "默认",
+			renderDraftHint: "0.2MP · 最快,先看构图", renderFinalHint: "0.4MP · 正片用", renderHighHint: "0.6MP · 本机上限",
+			dialogueInlineHint: "台词直接写在上面的提示词里,例如「@小白-说:再玩一会儿嘛。」", sizeMoveDuration: "景别 / 运镜 / 时长(秒)",
+			saveBeforeTranslate: "提示词有改动,翻译前会先保存", enReadonlyHint: "只读,重新翻译才更新",
+			editing: "编辑中", editHint: "编辑提示词、剧情摘要、景别与时长", versions: "历史版本", pickThenConfirm: "点缩略图预览,点右下角圆圈选中,再点确定", confirm: "确定", versionPick: "选择一个版本播放", setDefault: "设为默认", isDefault: "默认",
 			playVersion: "播放", lockHint: "锁定后禁止编辑与重渲,需先解锁", lockedBadge: "已锁定", lockNow: "锁定此镜", unlockNow: "解锁", batchWorking: "正在按顺序制作", batchStarting: "提交中…",
 			batchDone: "完成 {n} 镜", batchFailed: "{n} 镜失败", fromShot: "起始分镜", toShot: "结束分镜",
 			batchHint: "ComfyUI 单队列,会一镜一镜串行跑;失败的镜头不会中断后续。",
@@ -157,7 +160,10 @@ window.__ModuleLoader__.load({
 			stop: "Stop", stopping: "Stopping…", busyBatch: "A batch is running — stop it or wait for it to finish", busyRender: "Another shot is still rendering — wait for it", batchProgress: "{done}/{total}", batchCurrent: "Rendering {id}", batchStopped: "Stopped", batchIdle: "Starting…", batchInterrupted: "Interrupted (plugin reload)", batchFailedCount: "{n} failed", batchResume: "Resume", batchRemaining: "{n} left", activeTitle: "Rendering", activeQueued: "queue #{n}", activeStop: "Stop this render",
 			batch: "Make all", batchStart: "Start", batchSelectAll: "Select all", batchClearAll: "Clear", batchPicked: "{n}/{total} selected", batchLockedCount: "{n} locked", gradeDraft: "Preview", gradeFinal: "Final", gradeHigh: "High · native 1056×608", gradeHd: "Upscale · 1728×960", gradeLabel: "Grade", renderDraft: "Preview render", renderFinal: "Final render", renderHigh: "High render", renderUpscale: "Upscale",
 			renderBtn: "Render", renderMenuHint: "Pick a grade: preview 0.2MP / final 0.4MP / high 0.6MP",
-			renderDraftHint: "0.2MP · fastest, check framing", renderFinalHint: "0.4MP · for the film", renderHighHint: "0.6MP · machine limit", versions: "Versions", pickThenConfirm: "Tap a tile to preview, tap the circle to select, then confirm", confirm: "Confirm", versionPick: "Pick a version to play", setDefault: "Set default", isDefault: "default",
+			renderDraftHint: "0.2MP · fastest, check framing", renderFinalHint: "0.4MP · for the film", renderHighHint: "0.6MP · machine limit",
+			dialogueInlineHint: "Dialogue goes inline in the prompt above, e.g. \"@Xiaobai-说:再玩一会儿嘛。\"", sizeMoveDuration: "Shot size / camera move / duration (s)",
+			saveBeforeTranslate: "Prompt changed — it will be saved before translating", enReadonlyHint: "Read-only; re-translate to update",
+			editing: "Editing", editHint: "Edit the prompt, beat, shot size and duration", versions: "Versions", pickThenConfirm: "Tap a tile to preview, tap the circle to select, then confirm", confirm: "Confirm", versionPick: "Pick a version to play", setDefault: "Set default", isDefault: "default",
 			playVersion: "Play", lockHint: "Locked shots cannot be edited or re-rendered until unlocked", lockedBadge: "Locked", lockNow: "Lock", unlockNow: "Unlock", batchWorking: "Rendering in order", batchStarting: "Submitting…",
 			batchDone: "{n} shots done", batchFailed: "{n} failed", fromShot: "From shot", toShot: "To shot",
 			batchHint: "ComfyUI runs a single queue, so shots render one after another; a failure does not stop the rest.",
@@ -1204,6 +1210,8 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 							? t("noRecipe")
 							: "";
 			const positive = draft ? draft.prompt?.positive ?? "" : shot.prompt?.positive ?? "";
+			// 译的是已落盘的那一版:改了还没保存就不给译,免得译稿对不上
+			const promptDirty = Boolean(draft) && String(draft?.prompt?.positive ?? "") !== String(shot.prompt?.positive ?? "");
 
 			const field = (key, value, rows) =>
 				h("textarea", {
@@ -1252,54 +1260,109 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 						: null,
 					draft ? h("span", { className: "vf-badge warn" }, draft.source === "ai" ? t("aiSuggestion") : t("unsaved")) : null,
 					h(Badge, { state: shot.state }),
-					h(
-						"button",
-						{
-							className: "vf-btn ghost vf-toggle",
-							type: "button",
-							"aria-expanded": open,
-							title: open ? t("collapseHint") : t("expandHint"),
-							onClick: () => setOpen((value) => !value),
-						},
-						open ? `▾ ${t("collapse")}` : `▸ ${t("expand")}`,
-					),
+					draft
+						? h("span", { className: "vf-badge warn" }, t("editing"))
+						: h(
+								"button",
+								{
+									className: "vf-btn ghost vf-toggle",
+									type: "button",
+									"aria-expanded": open,
+									title: open ? t("collapseHint") : t("expandHint"),
+									onClick: () => setOpen((value) => !value),
+								},
+								open ? `▾ ${t("collapse")}` : `▸ ${t("expand")}`,
+							),
 				),
 
 				draft
-					? h(
-							"div",
-							{ className: "vf-col2" },
-							h("span", { className: "vf-hint" }, t("shotName")),
-							h("input", {
-								type: "text",
-								value: draft.label ?? shot.label ?? "",
-								placeholder: t("shotNamePlaceholder"),
-								"aria-label": t("shotName"),
-								onChange: (e) => onDraftChange(shot.id, { label: e.target.value }),
-							}),
-							h("span", { className: "vf-hint" }, `${t("beat")} · ${t("beatHint")}`),
-							field("beat", draft.beat ?? "", 2),
-							h("span", { className: "vf-hint" }, `${t("prompt")} · ${positive.length} 字 · ${t("mentionHint")}`),
-							h(MentionField, {
-								value: positive,
-								rows: 5,
-								entities,
-								onChange: (next) => onDraftChange(shot.id, { prompt: { ...(draft.prompt ?? {}), positive: next } }),
-							}),
-							h("span", { className: "vf-hint" }, t("negative")),
-							field("negative", draft.prompt?.negative ?? "", 2),
-							h("span", { className: "vf-hint" }, "台词直接写在上面的提示词里,例如「@小白-说:再玩一会儿嘛。」"),
+					? h(React.Fragment, null,
 							h(
 								"div",
-								{ className: "vf-inline" },
-								h("input", { type: "text", value: draft.size ?? "", placeholder: t("size"), "aria-label": t("size"), onChange: (e) => onDraftChange(shot.id, { size: e.target.value }) }),
-								h("input", { type: "text", value: draft.move ?? "", placeholder: t("move"), "aria-label": t("move"), onChange: (e) => onDraftChange(shot.id, { move: e.target.value }) }),
-								h("input", { type: "number", step: "0.5", min: "0.5", value: draft.duration ?? 5, "aria-label": t("duration"), onChange: (e) => onDraftChange(shot.id, { duration: e.target.value }) }),
+								{ className: "vf-col2" },
+								h("span", { className: "vf-hint" }, t("shotName")),
+								h("input", {
+									type: "text",
+									value: draft.label ?? shot.label ?? "",
+									placeholder: t("shotNamePlaceholder"),
+									"aria-label": t("shotName"),
+									onChange: (e) => onDraftChange(shot.id, { label: e.target.value }),
+								}),
+								h("span", { className: "vf-hint" }, `${t("beat")} · ${t("beatHint")}`),
+								field("beat", draft.beat ?? "", 2),
+							),
+							// 编辑态才改和译:左栏可编辑,右栏英文只读对照
+							h(
+								"div",
+								{ className: "vf-prompt-cols" },
+								h(
+									"div",
+									{ className: "vf-prompt-col" },
+									h(
+										"div",
+										{ className: "vf-prompt-tag-row" },
+										h("span", { className: "vf-prompt-tag" }, `${t("promptZh")} · ${positive.length} 字`),
+										h("span", { className: "vf-menu-hint" }, t("mentionHint")),
+									),
+									h(MentionField, {
+										value: positive,
+										rows: 9,
+										entities,
+										onChange: (next) => onDraftChange(shot.id, { prompt: { ...(draft.prompt ?? {}), positive: next } }),
+									}),
+									h("span", { className: "vf-hint" }, t("dialogueInlineHint")),
+								),
+								h(
+									"div",
+									{ className: "vf-prompt-col" },
+									h(
+										"div",
+										{ className: "vf-prompt-tag-row" },
+										h("span", { className: "vf-prompt-tag" }, t("promptEn")),
+										item.translation?.stale ? h("span", { className: "vf-badge warn", title: t("enStale") }, "⚠") : null,
+										h(
+											"button",
+											{
+												className: "vf-btn",
+												type: "button",
+												title: promptDirty ? t("saveBeforeTranslate") : t("translateHint"),
+												disabled: busy || translating || !positive.trim(),
+												onClick: async () => {
+													setTranslating(true);
+													try {
+														// 译的是落盘的那一版:改过就先保存,再译
+														if (promptDirty && (await onSave(shot.id)) === false) return;
+														await onTranslate(shot);
+													} finally {
+														setTranslating(false);
+													}
+												},
+											},
+											translating ? t("translating") : shot.prompt?.positiveEn ? t("retranslate") : t("translate"),
+										),
+									),
+									h("div", { className: "vf-prompt en" }, shot.prompt?.positiveEn || t("notTranslated")),
+									promptDirty ? h("span", { className: "vf-hint" }, t("saveBeforeTranslate")) : null,
+								),
+							),
+							h(
+								"div",
+								{ className: "vf-col2" },
+								h("span", { className: "vf-hint" }, t("negative")),
+								field("negative", draft.prompt?.negative ?? "", 2),
+								h("span", { className: "vf-hint" }, t("sizeMoveDuration")),
+								h(
+									"div",
+									{ className: "vf-inline" },
+									h("input", { type: "text", value: draft.size ?? "", placeholder: t("size"), "aria-label": t("size"), onChange: (e) => onDraftChange(shot.id, { size: e.target.value }) }),
+									h("input", { type: "text", value: draft.move ?? "", placeholder: t("move"), "aria-label": t("move"), onChange: (e) => onDraftChange(shot.id, { move: e.target.value }) }),
+									h("input", { type: "number", step: "0.5", min: "0.5", value: draft.duration ?? 5, "aria-label": t("duration"), onChange: (e) => onDraftChange(shot.id, { duration: e.target.value }) }),
+								),
 							),
 						)
 					: h(React.Fragment, null,
 							shot.beat ? h("div", { className: "vf-beat" }, shot.beat) : null,
-							// 中英对照:左边母语原文,右边英文定稿,翻译按钮在英文那一栏
+							// 展开只读:左边中文,右边英文;要改要译都得进「编辑」
 							open ? h(
 								"div",
 								{ className: "vf-prompt-cols" },
@@ -1323,24 +1386,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 												: t("promptEn"),
 										),
 										item.translation?.stale ? h("span", { className: "vf-badge warn", title: t("enStale") }, "⚠") : null,
-										h(
-											"button",
-											{
-												className: "vf-btn",
-												type: "button",
-												title: t("translateHint"),
-												disabled: busy || translating || !positive.trim(),
-												onClick: async () => {
-													setTranslating(true);
-													try {
-														await onTranslate(shot);
-													} finally {
-														setTranslating(false);
-													}
-												},
-											},
-											translating ? t("translating") : shot.prompt?.positiveEn ? t("retranslate") : t("translate"),
-										),
+										h("span", { className: "vf-menu-hint" }, t("enReadonlyHint")),
 									),
 									h("div", { className: "vf-prompt en" }, shot.prompt?.positiveEn || t("notTranslated")),
 								),
@@ -1455,7 +1501,8 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 										check.ok ? "✓ 官方检查通过" : `⚠ ${(check.issues ?? []).length} 个问题:${(check.issues ?? []).map((i) => i.message).join(";")}`)
 								: null,
 							h("button", { className: "vf-btn", type: "button", disabled: busy || locked, onClick: () => onRegenerate(shot.id) }, t("refineAgain")),
-							h("button", { className: "vf-btn", type: "button", disabled: busy || locked, onClick: () => onEdit(shot) }, t("edit")),
+							// 展开只是看;要改(含翻译)得进编辑。编辑入口一直在,不必先展开
+							h("button", { className: "vf-btn", type: "button", title: t("editHint"), disabled: busy || locked, onClick: () => onEdit(shot) }, t("edit")),
 							h("button", { className: "vf-btn", type: "button", title: t("moveUp"), disabled: index === 0 || moving, onClick: () => onMove(index, index - 1) }, "↑"),
 							h("button", { className: "vf-btn", type: "button", title: t("moveDown"), disabled: index === total - 1 || moving, onClick: () => onMove(index, index + 1) }, "↓"),
 							h("button", { className: "vf-btn", type: "button", onClick: () => setTrimOpen((v) => !v) }, trimOpen ? t("cancel") : t("trim")),
@@ -1882,7 +1929,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 
 			const savePlan = async (shotId) => {
 				const draft = drafts[shotId];
-				if (!draft) return;
+				if (!draft) return true;
 				setError("");
 				try {
 					await api("shot.apply", {
@@ -1901,8 +1948,10 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 					dropDraft(shotId);
 					await load();
 					refreshList();
+					return true;
 				} catch (e) {
 					setError(`${t("actionFailed")}: ${e.message}`);
+					return false;
 				}
 			};
 
