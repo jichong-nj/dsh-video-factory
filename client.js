@@ -1228,47 +1228,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 							}),
 							h("span", { className: "vf-hint" }, t("negative")),
 							field("negative", draft.prompt?.negative ?? "", 2),
-							h("span", { className: "vf-hint" }, t("dialogue")),
-							...(draft.dialogue ?? []).map((entry, lineIndex) =>
-								h(
-									"div",
-									{ className: "vf-inline", key: `line-${lineIndex}` },
-									h("input", {
-										type: "text",
-										value: entry.speaker ?? "",
-										placeholder: t("speaker"),
-										"aria-label": t("speaker"),
-										onChange: (e) => onDraftChange(shot.id, { dialogue: (draft.dialogue ?? []).map((item, i) => (i === lineIndex ? { ...item, speaker: e.target.value } : item)) }),
-									}),
-									h("input", {
-										type: "text",
-										value: entry.line ?? "",
-										placeholder: t("lineText"),
-										"aria-label": t("lineText"),
-										style: { width: 260 },
-										onChange: (e) => onDraftChange(shot.id, { dialogue: (draft.dialogue ?? []).map((item, i) => (i === lineIndex ? { ...item, line: e.target.value } : item)) }),
-									}),
-									h(
-										"button",
-										{
-											className: "vf-btn",
-											type: "button",
-											title: t("removeLine"),
-											onClick: () => onDraftChange(shot.id, { dialogue: (draft.dialogue ?? []).filter((_, i) => i !== lineIndex) }),
-										},
-										"×",
-									),
-								),
-							),
-							h(
-								"button",
-								{
-									className: "vf-btn",
-									type: "button",
-									onClick: () => onDraftChange(shot.id, { dialogue: [...(draft.dialogue ?? []), { speaker: "", line: "" }] }),
-								},
-								t("addDialogue"),
-							),
+							h("span", { className: "vf-hint" }, "台词直接写在上面的提示词里,例如「@小白-说:再玩一会儿嘛。」"),
 							h(
 								"div",
 								{ className: "vf-inline" },
