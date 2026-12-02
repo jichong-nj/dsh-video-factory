@@ -22,7 +22,7 @@
 - **台词自愈**:早期数据里台词被二次转义套了两层 `<d>`,还留着按项目顺序编的旧 S 号。构建时自动剥层、语言标签去重、按本镜发言顺序重排(幂等)。
 - **检查器与渲染对齐**:槽位改按 `refMap` 解析,第二张参考图不再漏数;`<Audio N>` 在 `retention_analysis` 里指向真实存在的 `<Subject N>`,没有对应槽位就写名字。
 - **英文音色定义**:`<Audio 1> is the voice of X.` 这类写法也算定义,英文提示词不再误报「音色缺定义」。
-- **景别/运镜变镜头标签**:这两个字段以前只存不用。现在用固定词表生成 H3 运镜模板的方括号标签,放在 `detailed_description` 第一行,例如 `[Medium Shot + Slow Dolly In]`、`[Group Wide Shot + Slow Pan + Pedestal Up]`;中英都认,翻译时原样搬运(丢了会报 `tag-lost` 重试)。
+- **景别/运镜变镜头标签**:这两个字段以前只存不用。现在用固定词表生成 H3 运镜模板的方括号标签,放在 `detailed_description` 的第一行(音色定义不抢位置),例如 `[Medium Shot + Slow Dolly In]`、`[Group Wide Shot + Slow Pan + Pedestal Up]`;中英都认,翻译时原样搬运(丢了会报 `tag-lost` 重试)。
 
 ### 0.1.3
 
