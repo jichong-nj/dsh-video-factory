@@ -867,7 +867,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 												"aria-label": `${entity.label ?? entity.id} ${assetId}`,
 												onClick: (e) => {
 													e.stopPropagation();
-													if (!isCanonical) onSetCanonical(entity.id, assetId);
+													setPreview({ assetId, path: asset.path });
 												},
 												style: { padding: 0, border: "none", background: "transparent", cursor: isCanonical ? "default" : "pointer", position: "relative" },
 											}, h("img", { className: "vf-thumb", src: fileUrl(project.id, asset.path), alt: `${entity.label ?? entity.id} ${assetId}`, style: isCanonical ? { outline: "2px solid var(--dsw-alias-state-success-primary,#2e7d32)" } : null }));
@@ -878,6 +878,25 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 						),
 					);
 				}),
+				preview
+					? h(
+							"div",
+							{ className: "vf-mask", onClick: () => setPreview(null) },
+							h(
+								"div",
+								{ className: "vf-modal", onClick: (e) => e.stopPropagation(), style: { width: "min(880px, calc(100vw - 48px))" } },
+								h("div", { className: "vf-modal-title" }, `${entity.label ?? entity.id} · ${preview.assetId}`),
+								h("img", { src: fileUrl(project.id, preview.path), alt: preview.assetId, style: { width: "100%", borderRadius: 8 } }),
+								h("div", { className: "vf-row" },
+									entity.canonical !== preview.assetId
+										? h("button", { className: "vf-btn primary", type: "button", onClick: async () => { await onSetCanonical(entity.id, preview.assetId); setPreview(null); } }, t("setCanonical"))
+										: h("span", { className: "vf-hint" }, t("canonical")),
+									h("span", { className: "vf-spacer" }),
+									h("button", { className: "vf-btn", type: "button", onClick: () => setPreview(null) }, t("close")),
+								),
+							),
+						)
+					: null,
 				open
 					? h(
 							"div",
@@ -929,6 +948,8 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			const [description, setDescription] = useState(entity.description ?? "");
 			const [busy, setBusy] = useState(false);
 			const [error, setError] = useState("");
+			// 点缩略图看大图(嵌在 webview 里,window.open 不可靠,用内嵌浮层)
+			const [preview, setPreview] = useState(null);
 			const byId = new Map(assets.map((asset) => [asset.id, asset]));
 
 			const save = async () => {
