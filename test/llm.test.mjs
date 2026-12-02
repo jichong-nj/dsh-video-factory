@@ -603,6 +603,16 @@ await test("英文定稿也能通过官方检查(音色定义按英文写法识�
 	assert.equal(checkPrompt(enVoice).some((item) => item.code === "audio-def"), false, "「<Audio 1> is the voice of X」也要算定义");
 });
 
+await test("有台词时 soundscape 不再写「无对白」", async () => {
+	const { wrapOfficialSections } = await import("../lib/service.mjs");
+	const silent = wrapOfficialSections("森林里只有风声。", [], [], []);
+	assert.match(silent, /overall_soundscape:\n仅自然环境声,无对白。/);
+	const talking = wrapOfficialSections('森林里只有风声。<Picture 1> (S1) 说:<d>[Chinese]你好。</d>', [{ index: 1, label: "思思" }], [], []);
+	assert.ok(!/无对白/.test(talking), "有台词就不能说无对白");
+	assert.match(talking, /人声只有 <d> 里的台词/);
+	assert.match(talking, /自然停顿/);
+});
+
 await test("verifyTranslation:镜头标签必须原样保留", async () => {
 	const src = "[Medium Shot + Slow Dolly In]\n" + ZH_FINAL;
 	const ok = verifyTranslation(src, "[Medium Shot + Slow Dolly In]\n" + EN_FINAL, { mustKeep: ["[Medium Shot + Slow Dolly In]"] });
