@@ -130,6 +130,25 @@ test("坏 JSON 不会让列表整体崩掉", () => {
 	assert.doesNotThrow(() => store.listShots(fresh));
 });
 
+test("音色:可以把库里的样本指回去,解除引用时不删文件", () => {
+	const fresh = store.resolveProject(project.id);
+	store.addAsset(fresh, { kind: "cast", entityId: "c-voice", sourcePath: (() => {
+		const src = path.join(root, "v.wav");
+		fs.writeFileSync(src, Buffer.from("RIFF0000WAVEfmt "));
+		return src;
+	})(), label: "音色" });
+	const dir = store.assetDir(store.resolveProject(project.id), "cast", "c-voice");
+	store.setEntityVoice(fresh, { entityId: "c-voice", sourcePath: path.join(root, "v.wav") });
+	const voiceFile = path.join(dir, "voice.wav");
+	assert.ok(fs.existsSync(voiceFile));
+	// 源就是目标:不能 copyfile 自己(Linux 上会 ENOENT)
+	assert.doesNotThrow(() => store.setEntityVoice(store.resolveProject(project.id), { entityId: "c-voice", sourcePath: voiceFile }));
+	// 解除引用后文件还在,免得样本只剩一份却被删掉
+	store.clearEntityVoice(store.resolveProject(project.id), { entityId: "c-voice" });
+	assert.equal(store.listEntities(store.resolveProject(project.id)).find((e) => e.id === "c-voice")?.voice, undefined);
+	assert.ok(fs.existsSync(voiceFile), "清引用不该删文件");
+});
+
 console.log(`store: ${results.length} 项`);
 console.log(results.join("\n"));
 fs.rmSync(root, { recursive: true, force: true });
