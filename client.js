@@ -31,7 +31,7 @@ window.__ModuleLoader__.load({
 
 		const ZH = {
 			panel: "视频工厂", title: "视频工厂", subtitle: "项目 · 剧本 · 分镜 · 成片", recentVideos: "最近视频",
-			projects: "项目", newProject: "新建项目", noProjects: "还没有视频项目。",
+			projects: "项目", newProject: "新建项目", newSeries: "新建系列", seriesName: "系列名", newEpisode: "新建集", noSeriesProjects: "以下项目不属于任何系列", noProjects: "还没有视频项目。",
 			name: "项目名", resolution: "分辨率", intro: "介绍", create: "创建", cancel: "取消", save: "保存",
 			back: "全部项目", loading: "加载中…", refresh: "刷新",
 			status: "状态", statusDraft: "草稿", statusMaking: "制作中", statusDone: "制作完成", statusArchived: "已归档",
@@ -92,7 +92,7 @@ window.__ModuleLoader__.load({
 		};
 		const EN = {
 			panel: "Video factory", title: "Video factory", subtitle: "Projects · scripts · shots · films", recentVideos: "Recent videos",
-			projects: "Projects", newProject: "New project", noProjects: "No video projects yet.",
+			projects: "Projects", newProject: "New project", newSeries: "New series", seriesName: "Series name", newEpisode: "New episode", noSeriesProjects: "Projects not in a series", noProjects: "No video projects yet.",
 			name: "Name", resolution: "Resolution", intro: "Intro", create: "Create", cancel: "Cancel", save: "Save",
 			back: "All projects", loading: "Loading…", refresh: "Refresh",
 			status: "Status", statusDraft: "Draft", statusMaking: "In production", statusDone: "Finished", statusArchived: "Archived",
@@ -233,6 +233,7 @@ window.__ModuleLoader__.load({
 .vf-btn.ghost{border-color:transparent;background:transparent;}
 .vf-btn.danger:hover{background:var(--dsw-alias-interactive-bg-hover-danger,#fdecec);color:var(--dsw-alias-state-error-primary,#c62828);}
 .vf-btn:disabled{opacity:.45;cursor:not-allowed;}
+.vf-series{display:flex;flex-direction:column;gap:8px;margin:12px 0;padding:12px 14px;border:1px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md,10px);background:var(--dsw-alias-bg-layer-1,transparent);}
 .vf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;}
 .vf-pcard{text-align:left;border:1px solid var(--dsw-alias-border-l3,#e6e6e6);border-radius:var(--dsw-radius-md,10px);padding:12px;cursor:pointer;background:var(--dsw-alias-bg-layer-1,transparent);color:inherit;display:flex;flex-direction:column;gap:6px;}
 .vf-pcard:hover{background:var(--dsw-alias-interactive-bg-hover,#f7f7f7);}
@@ -325,6 +326,10 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 .vf-vers-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--dsw-alias-border-l3);border-radius:8px;}
 .vf-vers-row[data-active="1"]{border-color:var(--dsw-alias-state-success-primary,#2e7d32);background:color-mix(in srgb,var(--dsw-alias-state-success-primary,#2e7d32) 6%,transparent);}
 .vf-mention{position:relative;display:flex;flex-direction:column;}
+.vf-mention{position:relative;}
+.vf-mention-backdrop{position:absolute;inset:0;padding:8px 10px;border:1px solid transparent;border-radius:6px;white-space:pre-wrap;word-break:break-word;overflow:hidden;pointer-events:none;color:transparent;font:inherit;line-height:1.6;}
+.vf-mention-backdrop .vf-mention-mark{background:color-mix(in srgb,var(--dsw-alias-state-business-primary,#2f6fed) 20%,transparent);color:transparent;border-radius:4px;box-shadow:inset 0 -1px 0 color-mix(in srgb,var(--dsw-alias-state-business-primary,#2f6fed) 45%,transparent);}
+.vf-mention textarea{position:relative;background:transparent;font:inherit;line-height:1.6;}
 .vf-mention-menu{position:absolute;z-index:6;top:100%;left:0;right:0;margin-top:2px;max-height:220px;overflow:auto;background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-sm);box-shadow:0 8px 24px #0003;padding:4px;}
 .vf-mention-item{display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:12px;}
 .vf-mention-item[data-active="1"]{background:var(--dsw-alias-interactive-bg-hover);}
@@ -440,9 +445,25 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 				}
 			};
 
+			// @素材 高亮:底层 div 渲染带 <mark> 的富文本,上层 textarea 文字透明背景
+			const highlight = (text) => {
+				const raw = String(text ?? "");
+				const labels = (entities ?? []).map((entity) => entity.label).filter(Boolean).sort((a, b) => b.length - a.length);
+				let html = raw
+					.replace(/&/g, "&amp;")
+					.replace(/</g, "&lt;")
+					.replace(/>/g, "&gt;");
+				for (const label of labels) {
+					const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+					html = html.replace(new RegExp(`([@＠﹫])(${escaped})`, "g"), "$1<mark class=\"vf-mention-mark\">$2</mark>");
+				}
+				return html;
+			};
+
 			return h(
 				"div",
 				{ className: "vf-mention" },
+				h("div", { className: "vf-mention-backdrop", "aria-hidden": "true", dangerouslySetInnerHTML: { __html: highlight(value) } }),
 				h("textarea", {
 					ref,
 					rows,
@@ -2410,12 +2431,20 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			const [error, setError] = useState("");
 			const [creating, setCreating] = useState(false);
 			const [form, setForm] = useState({ name: "", resolution: "1280x720", brief: "" });
+			const [series, setSeries] = useState([]);
+			const [seriesForm, setSeriesForm] = useState(null);
 
 			const load = useCallback(async () => {
 				try {
 					const state = await fetch(`${API}/state`).then((r) => r.json());
 					if (!state?.ok) throw new Error(state?.message ?? "state");
 					setProjects(state.data.projects ?? []);
+					const sres = await fetch(`${API}/cmd`, {
+						method: "POST",
+						headers: { "content-type": "application/json" },
+						body: JSON.stringify({ cmd: "series.list", args: {} }),
+					}).then((r) => r.json());
+					if (sres?.ok) setSeries(sres.data ?? []);
 				} catch (e) {
 					setError(`${t("loadFailed")}: ${e.message}`);
 				}
@@ -2497,12 +2526,69 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 								),
 							)
 						: null,
+					h(
+						"div",
+						{ className: "vf-row" },
+						h("button", { className: "vf-btn", type: "button", onClick: () => setSeriesForm({ name: "", description: "" }) }, t("newSeries")),
+					),
+					seriesForm
+						? h(
+								"div",
+								{ className: "vf-card vf-form" },
+								h("label", { htmlFor: "vf-series-name" }, t("seriesName")),
+								h("input", { id: "vf-series-name", value: seriesForm.name, onChange: (e) => setSeriesForm({ ...seriesForm, name: e.target.value }) }),
+								h("label", { htmlFor: "vf-series-desc" }, t("intro")),
+								h("textarea", { id: "vf-series-desc", rows: 2, value: seriesForm.description, onChange: (e) => setSeriesForm({ ...seriesForm, description: e.target.value }) }),
+								h("div", { className: "vf-row" },
+									h("button", {
+										className: "vf-btn primary",
+										type: "button",
+										disabled: !seriesForm.name.trim(),
+										onClick: async () => {
+											await fetch(`${API}/cmd`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cmd: "series.create", args: seriesForm }) }).catch(() => {});
+											setSeriesForm(null);
+											await load();
+										},
+									}, t("create")),
+									h("button", { className: "vf-btn", type: "button", onClick: () => setSeriesForm(null) }, t("cancel")),
+								),
+							)
+						: null,
+					series.map((item) =>
+						h(
+							"div",
+							{ key: item.id, className: "vf-series" },
+							h(
+								"div",
+								{ className: "vf-row" },
+								h("strong", null, `${item.name} · ${item.episodes.length} 集`),
+								h("span", { className: "vf-spacer" }),
+								h("button", {
+									className: "vf-btn",
+									type: "button",
+									title: t("newEpisode"),
+									onClick: async () => {
+										await fetch(`${API}/cmd`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cmd: "series.createEpisode", args: { seriesId: item.id } }) }).catch(() => {});
+										await load();
+									},
+								}, `+ ${t("newEpisode")}`),
+							),
+							h(
+								"div",
+								{ className: "vf-grid" },
+								projects
+									.filter((project) => project.series === item.id)
+									.map((project) => h(ProjectCard, { key: project.id, project, active: false, onOpen: setSelected })),
+							),
+						),
+					),
+					h("div", { className: "vf-hint" }, t("noSeriesProjects")),
 					projects.length === 0
 						? h("div", { className: "vf-empty" }, t("noProjects"))
 						: h(
 								"div",
 								{ className: "vf-grid" },
-								projects.map((project) => h(ProjectCard, { key: project.id, project, active: false, onOpen: setSelected })),
+								projects.filter((project) => !project.series).map((project) => h(ProjectCard, { key: project.id, project, active: false, onOpen: setSelected })),
 							),
 				),
 			);
