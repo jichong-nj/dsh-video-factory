@@ -89,7 +89,9 @@ window.__ModuleLoader__.load({
 			savedLocal: "已保存",
 			stop: "停止", stopping: "正在停止…", busyBatch: "一键制作正在运行,先停止或等它结束", busyRender: "还有镜头正在生成,等它完成",
 			batchProgress: "{done}/{total}", batchCurrent: "正在生成 {id}", batchStopped: "已停止", batchIdle: "准备中…", batchInterrupted: "已中断(插件重载)", batchFailedCount: "失败 {n} 镜", batchResume: "继续", batchRemaining: "剩 {n} 镜", activeTitle: "正在生成", activeQueued: "排队第 {n}", activeStop: "停止这一镜",
-			batch: "一键制作", batchStart: "开始制作", batchSelectAll: "全选", batchClearAll: "全不选", batchPicked: "已选 {n}/{total} 镜", batchLockedCount: "{n} 已锁定", gradeDraft: "预览", gradeFinal: "成品", gradeHigh: "高清 · 原生 1056×608", gradeHd: "超分 · 放大 1728×960", gradeLabel: "档位", renderDraft: "生成预览", renderFinal: "生成成品", renderHigh: "生成高清", renderUpscale: "超分", versions: "历史版本", pickThenConfirm: "点缩略图预览,点右下角圆圈选中,再点确定", confirm: "确定", versionPick: "选择一个版本播放", setDefault: "设为默认", isDefault: "默认",
+			batch: "一键制作", batchStart: "开始制作", batchSelectAll: "全选", batchClearAll: "全不选", batchPicked: "已选 {n}/{total} 镜", batchLockedCount: "{n} 已锁定", gradeDraft: "预览", gradeFinal: "成品", gradeHigh: "高清 · 原生 1056×608", gradeHd: "超分 · 放大 1728×960", gradeLabel: "档位", renderDraft: "生成预览", renderFinal: "生成成品", renderHigh: "生成高清", renderUpscale: "超分",
+			renderBtn: "生成", renderMenuHint: "选一个档位出片:预览 0.2MP / 成品 0.4MP / 高清 0.6MP",
+			renderDraftHint: "0.2MP · 最快,先看构图", renderFinalHint: "0.4MP · 正片用", renderHighHint: "0.6MP · 本机上限", versions: "历史版本", pickThenConfirm: "点缩略图预览,点右下角圆圈选中,再点确定", confirm: "确定", versionPick: "选择一个版本播放", setDefault: "设为默认", isDefault: "默认",
 			playVersion: "播放", lockHint: "锁定后禁止编辑与重渲,需先解锁", lockedBadge: "已锁定", lockNow: "锁定此镜", unlockNow: "解锁", batchWorking: "正在按顺序制作", batchStarting: "提交中…",
 			batchDone: "完成 {n} 镜", batchFailed: "{n} 镜失败", fromShot: "起始分镜", toShot: "结束分镜",
 			batchHint: "ComfyUI 单队列,会一镜一镜串行跑;失败的镜头不会中断后续。",
@@ -153,7 +155,9 @@ window.__ModuleLoader__.load({
 			editEntity: "Edit", descEmpty: "No profile yet", addImages: "Add images", saveMeta: "Save profile",
 			savedLocal: "Saved",
 			stop: "Stop", stopping: "Stopping…", busyBatch: "A batch is running — stop it or wait for it to finish", busyRender: "Another shot is still rendering — wait for it", batchProgress: "{done}/{total}", batchCurrent: "Rendering {id}", batchStopped: "Stopped", batchIdle: "Starting…", batchInterrupted: "Interrupted (plugin reload)", batchFailedCount: "{n} failed", batchResume: "Resume", batchRemaining: "{n} left", activeTitle: "Rendering", activeQueued: "queue #{n}", activeStop: "Stop this render",
-			batch: "Make all", batchStart: "Start", batchSelectAll: "Select all", batchClearAll: "Clear", batchPicked: "{n}/{total} selected", batchLockedCount: "{n} locked", gradeDraft: "Preview", gradeFinal: "Final", gradeHigh: "High · native 1056×608", gradeHd: "Upscale · 1728×960", gradeLabel: "Grade", renderDraft: "Preview render", renderFinal: "Final render", renderHigh: "High render", renderUpscale: "Upscale", versions: "Versions", pickThenConfirm: "Tap a tile to preview, tap the circle to select, then confirm", confirm: "Confirm", versionPick: "Pick a version to play", setDefault: "Set default", isDefault: "default",
+			batch: "Make all", batchStart: "Start", batchSelectAll: "Select all", batchClearAll: "Clear", batchPicked: "{n}/{total} selected", batchLockedCount: "{n} locked", gradeDraft: "Preview", gradeFinal: "Final", gradeHigh: "High · native 1056×608", gradeHd: "Upscale · 1728×960", gradeLabel: "Grade", renderDraft: "Preview render", renderFinal: "Final render", renderHigh: "High render", renderUpscale: "Upscale",
+			renderBtn: "Render", renderMenuHint: "Pick a grade: preview 0.2MP / final 0.4MP / high 0.6MP",
+			renderDraftHint: "0.2MP · fastest, check framing", renderFinalHint: "0.4MP · for the film", renderHighHint: "0.6MP · machine limit", versions: "Versions", pickThenConfirm: "Tap a tile to preview, tap the circle to select, then confirm", confirm: "Confirm", versionPick: "Pick a version to play", setDefault: "Set default", isDefault: "default",
 			playVersion: "Play", lockHint: "Locked shots cannot be edited or re-rendered until unlocked", lockedBadge: "Locked", lockNow: "Lock", unlockNow: "Unlock", batchWorking: "Rendering in order", batchStarting: "Submitting…",
 			batchDone: "{n} shots done", batchFailed: "{n} failed", fromShot: "From shot", toShot: "To shot",
 			batchHint: "ComfyUI runs a single queue, so shots render one after another; a failure does not stop the rest.",
@@ -365,6 +369,12 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 .vf-prompt-col{min-width:0;}
 .vf-prompt-cols .vf-prompt{max-height:280px;}
 .vf-toggle{font-size:11px;padding:0 8px;color:var(--dsw-alias-label-secondary,#666);}
+.vf-menu-wrap{position:relative;display:inline-block;}
+.vf-menu-backdrop{position:fixed;inset:0;z-index:19;}
+.vf-menu{position:absolute;top:calc(100% + 4px);left:0;z-index:20;display:flex;flex-direction:column;min-width:220px;padding:4px;border:1px solid var(--dsw-alias-border-l2,#e0e0e0);border-radius:var(--dsw-radius-md,8px);background:var(--dsw-alias-bg-layer-1,#fff);box-shadow:0 8px 24px rgba(0,0,0,.14);}
+.vf-menu-item{display:flex;align-items:center;justify-content:space-between;gap:12px;border:none;background:transparent;color:inherit;font:inherit;font-size:12px;text-align:left;padding:6px 8px;border-radius:6px;cursor:pointer;}
+.vf-menu-item:hover{background:var(--dsw-alias-interactive-bg-hover,#f4f4f4);}
+.vf-menu-hint{color:var(--dsw-alias-label-tertiary,#999);font-size:11px;}
 .vf-prompt-col + .vf-prompt-col{border-left:1px solid var(--dsw-alias-border-l2,#e6e6e6);padding-left:10px;}
 .vf-prompt-tag-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:2px;}
 .vf-prompt-tag-row .vf-prompt-tag{margin-bottom:0;}
@@ -1154,6 +1164,8 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			initialOpen,
 		}) {
 			const [check, setCheck] = useState(null);
+			// 一个「生成 ▾」按钮管三个档位,别在操作条里排三个几乎一样的按钮
+			const [gradeMenu, setGradeMenu] = useState(false);
 			// 分镜卡默认收起:一屏能看到更多镜;展开才看中英文提示词
 			const [open, setOpen] = useState(initialOpen === true);
 			const [translating, setTranslating] = useState(false);
@@ -1376,9 +1388,55 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 					: h(
 							"div",
 							{ className: "vf-row" },
-							h("button", { className: "vf-btn primary", type: "button", disabled: busy || locked || Boolean(disabledReason) || Boolean(busyHint), title: busyHint || disabledReason || t("renderFinal"), onClick: () => onRender(shot.id, "final") }, t("renderFinal")),
-					h("button", { className: "vf-btn", type: "button", disabled: busy || locked || Boolean(disabledReason) || Boolean(busyHint), title: busyHint || disabledReason || t("renderDraft"), onClick: () => onRender(shot.id, "draft") }, t("renderDraft")),
-					h("button", { className: "vf-btn", type: "button", disabled: busy || locked || Boolean(disabledReason) || Boolean(busyHint), title: t("gradeHigh"), onClick: () => onRender(shot.id, "high") }, t("renderHigh")),
+							h(
+								"div",
+								{ className: "vf-menu-wrap" },
+								h(
+									"button",
+									{
+										className: "vf-btn primary",
+										type: "button",
+										"aria-haspopup": "menu",
+										"aria-expanded": gradeMenu,
+										disabled: busy || locked || Boolean(disabledReason) || Boolean(busyHint),
+										title: busyHint || disabledReason || t("renderMenuHint"),
+										onClick: () => setGradeMenu((value) => !value),
+									},
+									`${t("renderBtn")} ▾`,
+								),
+								gradeMenu
+									? h(
+											React.Fragment,
+											null,
+											h("div", { className: "vf-menu-backdrop", onClick: () => setGradeMenu(false) }),
+											h(
+												"div",
+												{ className: "vf-menu", role: "menu" },
+												[
+													{ grade: "draft", label: t("renderDraft"), hint: t("renderDraftHint") },
+													{ grade: "final", label: t("renderFinal"), hint: t("renderFinalHint") },
+													{ grade: "high", label: t("renderHigh"), hint: t("renderHighHint") },
+												].map((item) =>
+													h(
+														"button",
+														{
+															key: item.grade,
+															type: "button",
+															role: "menuitem",
+															className: "vf-menu-item",
+															onClick: () => {
+																setGradeMenu(false);
+																onRender(shot.id, item.grade);
+															},
+														},
+														h("span", null, item.label),
+														h("span", { className: "vf-menu-hint" }, item.hint),
+													),
+												),
+											),
+										)
+									: null,
+							),
 							h("button", {
 								className: "vf-btn",
 								type: "button",

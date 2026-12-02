@@ -242,6 +242,11 @@ test("分镜卡片能真正渲染出来(防运行时白屏)", () => {
 	assert.match(enTree, /vf-prompt en/, "英文定稿要单独一块");
 	assert.match(enTree, /<Subject 1> is Sisi/, "英文正文要显示出来");
 	assert.match(enTree, /vf-badge warn/, "过期要有标记");
+	// 三个档位合成一个「生成 ▾」按钮,菜单默认收起
+	assert.match(enTree, /aria-haspopup/, "生成按钮要声明会弹菜单");
+	assert.match(enTree, /生成 ▾/, "按钮文案带小箭头");
+	assert.ok(!/生成预览|生成成品|生成高清/.test(enTree), "三个档位不该再各占一个按钮");
+	assert.ok(!/"className":"vf-menu"/.test(enTree), "菜单默认不展开");
 	// 翻译按钮只有一处,且在中英对照区里(不在底部操作条)
 	assert.equal((enTree.match(/翻译成英文|重新翻译/g) ?? []).length, 1, "翻译按钮只留一个");
 	// 没有英文时右栏给占位,按钮仍在
