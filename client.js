@@ -1896,7 +1896,8 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 						[shotId]: {
 							source: "ai",
 							beat: current?.beat ?? "",
-							prompt: { positive: plan.prompt?.positive ?? "", negative: plan.prompt?.negative ?? "" },
+							// 带上原有英文:AI 只换中文,别把英文定稿顺手清掉(它会被标成过期,可重译)
+							prompt: { positive: plan.prompt?.positive ?? "", negative: plan.prompt?.negative ?? "", positiveEn: current?.prompt?.positiveEn ?? "" },
 							size: plan.size ?? "",
 							move: plan.move ?? "",
 							duration: plan.duration ?? 5,

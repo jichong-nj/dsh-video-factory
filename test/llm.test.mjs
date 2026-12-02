@@ -751,6 +751,9 @@ await test("编辑页可以手改英文:保存才落盘,且不会被标成过期
 	await svc.applyShotPlan(p.id, shotId, { prompt: { positive: "小狮子在草地上抬头。", negative: "" }, size: "近景" });
 	const kept = (await svc.getProject(p.id)).shots.find((item) => item.id === shotId);
 	assert.equal(kept.prompt.positiveEn, hand, "没传英文时保持原样");
+	// 中文被 AI 改了但英文原样传回来:要标成过期,不能假装对齐
+	await svc.applyShotPlan(p.id, shotId, { prompt: { positive: "小狮子在草地上低头吃草。", negative: "", positiveEn: hand } });
+	assert.equal(svc.checkShot(p.id, shotId).translation.stale, true, "英文没改就该过期");
 });
 
 await test("锁定分镜默认拒绝翻译", async () => {
