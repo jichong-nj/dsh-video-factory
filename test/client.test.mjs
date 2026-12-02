@@ -257,8 +257,14 @@ test("分镜卡片能真正渲染出来(防运行时白屏)", () => {
 
 	// 编辑态才是改和译的地方:左栏可编辑,右栏英文只读,翻译按钮在右栏标题旁
 	const editTree = JSON.stringify(
-		ShotCard({ ...props, item: enItem, initialOpen: true, draft: { source: "manual", label: "镜头1", beat: "剧情", prompt: { positive: "一个足够长的画面描述。", negative: "" } } }),
+		ShotCard({
+			...props,
+			item: { ...enItem, cameraTag: "[Medium Shot + Slow Dolly In]" },
+			initialOpen: true,
+			draft: { source: "manual", label: "镜头1", beat: "剧情", prompt: { positive: "一个足够长的画面描述。", negative: "" } },
+		}),
 	);
+	assert.match(editTree, /\[Medium Shot \+ Slow Dolly In\]/, "编辑页要显示景别运镜生成的镜头标签");
 	assert.match(editTree, /vf-prompt-cols/, "编辑态也用左右两栏");
 	assert.match(editTree, /textarea/, "左栏是可编辑的提示词输入");
 	assert.match(editTree, /"编辑中"/, "编辑态要有标识");
