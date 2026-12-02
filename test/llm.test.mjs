@@ -22,6 +22,7 @@ import {
 	verifyTranslation,
 } from "../lib/llm.mjs";
 import { VideoService, appendSceneClauses, checkPrompt, expandMentions, normalizeDialogueLines } from "../lib/service.mjs";
+import { cameraTag } from "../lib/camera.mjs";
 import { hasCharacterRefs } from "../lib/llm.mjs";
 
 const results = [];
@@ -496,22 +497,24 @@ Only natural ambience, no dialogue.
 non_diegetic_music:
 N/A`;
 
-await test("景别/运镜没写进正文就补进去,正文已有则不重复", async () => {
-	// 正文只写了镜头语言,没写景别 → 补景别,不重复运镜
-	const shot = { shot: { size: "中景", move: "缓慢横移跟拍" }, prompt: { positive: "x" }, cast: [] };
-	const a = appendSceneClauses("跟拍镜头,@思思 迈步向前。", shot, [], []);
-	assert.match(a, /景别:中景/, "没写景别就要补");
-	assert.ok(!/运镜:/.test(a), "正文已经有镜头语言,不重复");
-	// 两样都没有 → 都补
-	const b = appendSceneClauses("开阔的广场上,人们站成一圈。", { shot: { size: "全景", move: "缓慢上摇" }, prompt: { positive: "x" }, cast: [] }, [], []);
-	assert.match(b, /景别:全景/);
-	assert.match(b, /运镜:镜头缓慢上摇/);
-	// 两样都有 → 一个字都不加
-	const plain = "中景,镜头缓慢推近,孩子抬头。";
-	assert.equal(appendSceneClauses(plain, { shot: { size: "中景", move: "缓慢推近" }, prompt: { positive: "x" }, cast: [] }, [], []), plain);
-	// 台词里出现"推"不算运镜
-	const withDialogue = appendSceneClauses("<Picture 1> (S1) 说:<d>[Chinese]别推我!</d>广场上两人对峙。", { shot: { size: "近景", move: "缓慢推近" }, prompt: { positive: "x" }, cast: [] }, [], [{ index: 1, label: "思思" }]);
-	assert.match(withDialogue, /运镜:镜头缓慢推近/, "台词里的动词不该挡住运镜补全");
+await test("景别/运镜生成方括号镜头标签(固定词表,不靠模型意译)", async () => {
+	assert.equal(cameraTag("中景", "缓慢推近"), "[Medium Shot + Slow Dolly In]");
+	assert.equal(cameraTag("近景", "缓慢横移"), "[Close Shot + Slow Truck]");
+	assert.equal(cameraTag("全景", "缓慢后退"), "[Wide Shot + Slow Dolly Out]");
+	assert.equal(cameraTag("中景", "缓慢横移跟拍"), "[Medium Shot + Slow Truck + Tracking]");
+	assert.equal(cameraTag("远景", "低角度缓慢横移"), "[Long Shot + Low Angle + Slow Truck]");
+	assert.equal(cameraTag("中景转全景", "缓慢后拉并轻微上摇，结尾柔化淡出"), "[Medium Shot to Wide Shot + Slow Dolly Out + Slight Tilt Up + Fade Out]");
+	assert.equal(cameraTag("群像全景", "慢摇上移"), "[Group Wide Shot + Slow Pan + Pedestal Up]");
+	assert.equal(cameraTag("中景", "缓慢左移"), "[Medium Shot + Slow Truck Left]");
+	assert.equal(cameraTag("", "静止"), "[Static]");
+	assert.equal(cameraTag("中景", ""), "[Medium Shot]");
+	assert.equal(cameraTag("", ""), "", "两样都没填就不生成标签");
+});
+
+await test("镜头标签放在 detailed_description 最前面,不是中文从句", async () => {
+	const text = appendSceneClauses("跟拍镜头,@思思 迈步向前。", { shot: { size: "中景", move: "缓慢横移跟拍" }, prompt: { positive: "x" }, cast: [] }, [], []);
+	assert.match(text, /^\[Medium Shot \+ Slow Truck \+ Tracking\]\nCUT 1/, "标签在最前,CUT 紧随");
+	assert.ok(!/景别:|运镜:/.test(text), "不再写中文景别/运镜从句");
 });
 
 await test("内联台词自愈:叠层 <d> 剥一层、旧 S 编号按本镜顺序重排", async () => {
@@ -577,6 +580,15 @@ await test("英文定稿也能通过官方检查(音色定义按英文写法识�
 	assert.deepEqual(issues.filter((item) => item.level === "error"), [], JSON.stringify(issues));
 	const enVoice = EN_FINAL.replace("<Audio 1>: reference - provides the vocal timbre for <Subject 1> (Abu).", "<Audio 1> is the voice of Abu.");
 	assert.equal(checkPrompt(enVoice).some((item) => item.code === "audio-def"), false, "「<Audio 1> is the voice of X」也要算定义");
+});
+
+await test("verifyTranslation:镜头标签必须原样保留", async () => {
+	const src = "[Medium Shot + Slow Dolly In]\n" + ZH_FINAL;
+	const ok = verifyTranslation(src, "[Medium Shot + Slow Dolly In]\n" + EN_FINAL, { mustKeep: ["[Medium Shot + Slow Dolly In]"] });
+	assert.equal(ok.ok, true, JSON.stringify(ok.issues));
+	const bad = verifyTranslation(src, EN_FINAL, { mustKeep: ["[Medium Shot + Slow Dolly In]"] });
+	assert.equal(bad.ok, false);
+	assert.ok(bad.issues.some((item) => item.code === "tag-lost"), JSON.stringify(bad.issues));
 });
 
 await test("verifyTranslation:台词之外还留中文只报警,不算错", async () => {
