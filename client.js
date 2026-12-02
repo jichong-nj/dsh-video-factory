@@ -1120,6 +1120,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			onSave,
 			onDiscard,
 		}) {
+			const [check, setCheck] = useState(null);
 			const [trimOpen, setTrimOpen] = useState(false);
 			const [confirming, setConfirming] = useState(false);
 			const [versionOpen, setVersionOpen] = useState(false);
@@ -1286,6 +1287,23 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 							h("button", { className: "vf-btn primary", type: "button", disabled: busy || locked || Boolean(disabledReason) || Boolean(busyHint), title: busyHint || disabledReason || t("renderFinal"), onClick: () => onRender(shot.id, "final") }, t("renderFinal")),
 					h("button", { className: "vf-btn", type: "button", disabled: busy || locked || Boolean(disabledReason) || Boolean(busyHint), title: busyHint || disabledReason || t("renderDraft"), onClick: () => onRender(shot.id, "draft") }, t("renderDraft")),
 					h("button", { className: "vf-btn", type: "button", disabled: busy || locked || Boolean(disabledReason) || Boolean(busyHint), title: t("gradeHigh"), onClick: () => onRender(shot.id, "high") }, t("renderHigh")),
+							h("button", {
+								className: "vf-btn",
+								type: "button",
+								title: "按 H3 官方规范检查最终提示词",
+								onClick: async () => {
+									const res = await fetch(`${API}/cmd`, {
+										method: "POST",
+										headers: { "content-type": "application/json" },
+										body: JSON.stringify({ cmd: "shot.check", args: { project: project.id, shotId: shot.id } }),
+									}).then((r) => r.json()).catch(() => null);
+									setCheck(res?.ok ? res.data : { ok: false, issues: [{ message: res?.message ?? "检查失败" }] });
+								},
+							}, "检查"),
+							check
+								? h("span", { className: "vf-hint", style: { color: check.ok ? "var(--dsw-alias-state-success-primary,#2e7d32)" : "var(--dsw-alias-state-business-primary,#2f6fed)" } },
+										check.ok ? "✓ 官方检查通过" : `⚠ ${(check.issues ?? []).length} 个问题:${(check.issues ?? []).map((i) => i.message).join(";")}`)
+								: null,
 							h("button", { className: "vf-btn", type: "button", disabled: busy || locked, onClick: () => onRegenerate(shot.id) }, t("refineAgain")),
 							h("button", { className: "vf-btn", type: "button", disabled: busy || locked, onClick: () => onEdit(shot) }, t("edit")),
 							h("button", { className: "vf-btn", type: "button", title: t("moveUp"), disabled: index === 0 || moving, onClick: () => onMove(index, index - 1) }, "↑"),
