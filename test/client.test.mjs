@@ -261,7 +261,12 @@ test("分镜卡片能真正渲染出来(防运行时白屏)", () => {
 			...props,
 			item: { ...enItem, cameraTag: "[Medium Shot + Slow Dolly In]" },
 			initialOpen: true,
-			draft: { source: "manual", label: "镜头1", beat: "剧情", prompt: { positive: "一个足够长的画面描述。", negative: "" } },
+			draft: {
+				source: "manual",
+				label: "镜头1",
+				beat: "剧情",
+				prompt: { positive: "一个足够长的画面描述。", negative: "", positiveEn: "subject_definitions:\n<Subject 1> is Sisi." },
+			},
 		}),
 	);
 	assert.match(editTree, /\[Medium Shot \+ Slow Dolly In\]/, "编辑页要显示景别运镜生成的镜头标签");
@@ -271,6 +276,9 @@ test("分镜卡片能真正渲染出来(防运行时白屏)", () => {
 	assert.ok(!/▸ 展开|▾ 收起/.test(editTree), "编辑态不显示展开/收起");
 	assert.match(editTree, /"翻译成英文"|"重新翻译"/, "编辑态要给翻译按钮");
 	assert.match(editTree, /<Subject 1> is Sisi/, "右栏仍然显示英文定稿");
+	// 编辑态两栏都能改:左 MentionField + 右普通 textarea
+	assert.equal((editTree.match(/"type":"textarea"/g) ?? []).length >= 2, true, "英文也要能编辑");
+	assert.match(editTree, /英文可以直接手改/, "要提示保存才生效");
 	assert.match(editTree, /"保存"|"保存方案"/, "编辑态有保存按钮");
 });
 

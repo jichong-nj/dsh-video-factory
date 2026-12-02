@@ -93,7 +93,8 @@ window.__ModuleLoader__.load({
 			renderBtn: "生成", renderMenuHint: "选一个档位出片:预览 0.2MP / 成品 0.4MP / 高清 0.6MP",
 			renderDraftHint: "0.2MP · 最快,先看构图", renderFinalHint: "0.4MP · 正片用", renderHighHint: "0.6MP · 本机上限",
 			dialogueInlineHint: "台词直接写在上面的提示词里,例如「@小白-说:再玩一会儿嘛。」", sizeMoveDuration: "景别 / 运镜 / 时长(秒)", cameraTagHint: "景别+运镜会自动生成这个镜头标签,放进提示词",
-			saveBeforeTranslate: "有改动,翻译前会先保存", enReadonlyHint: "只读,重新翻译才更新", autoTag: "自动生成",
+			saveBeforeTranslate: "有改动,先保存再翻译", enReadonlyHint: "只读,重新翻译才更新", autoTag: "自动生成",
+			enEditableHint: "英文可以直接手改,点保存方案才生效",
 			editing: "编辑中", editHint: "编辑提示词、剧情摘要、景别与时长", versions: "历史版本", pickThenConfirm: "点缩略图预览,点右下角圆圈选中,再点确定", confirm: "确定", versionPick: "选择一个版本播放", setDefault: "设为默认", isDefault: "默认",
 			playVersion: "播放", lockHint: "锁定后禁止编辑与重渲,需先解锁", lockedBadge: "已锁定", lockNow: "锁定此镜", unlockNow: "解锁", batchWorking: "正在按顺序制作", batchStarting: "提交中…",
 			batchDone: "完成 {n} 镜", batchFailed: "{n} 镜失败", fromShot: "起始分镜", toShot: "结束分镜",
@@ -162,7 +163,8 @@ window.__ModuleLoader__.load({
 			renderBtn: "Render", renderMenuHint: "Pick a grade: preview 0.2MP / final 0.4MP / high 0.6MP",
 			renderDraftHint: "0.2MP · fastest, check framing", renderFinalHint: "0.4MP · for the film", renderHighHint: "0.6MP · machine limit",
 			dialogueInlineHint: "Dialogue goes inline in the prompt above, e.g. \"@Xiaobai-说:再玩一会儿嘛。\"", sizeMoveDuration: "Shot size / camera move / duration (s)", cameraTagHint: "Shot size and camera move become this camera tag inside the prompt",
-			saveBeforeTranslate: "Unsaved changes — they will be saved before translating", enReadonlyHint: "Read-only; re-translate to update", autoTag: "auto",
+			saveBeforeTranslate: "Changed — save first, then translate", enReadonlyHint: "Read-only; re-translate to update", autoTag: "auto",
+			enEditableHint: "The English can be edited by hand; nothing is saved until you save the plan",
 			editing: "Editing", editHint: "Edit the prompt, beat, shot size and duration", versions: "Versions", pickThenConfirm: "Tap a tile to preview, tap the circle to select, then confirm", confirm: "Confirm", versionPick: "Pick a version to play", setDefault: "Set default", isDefault: "default",
 			playVersion: "Play", lockHint: "Locked shots cannot be edited or re-rendered until unlocked", lockedBadge: "Locked", lockNow: "Lock", unlockNow: "Unlock", batchWorking: "Rendering in order", batchStarting: "Submitting…",
 			batchDone: "{n} shots done", batchFailed: "{n} failed", fromShot: "From shot", toShot: "To shot",
@@ -370,6 +372,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 .vf-beat{font-size:var(--dsw-font-xxs-12-font-size,12px);color:var(--dsw-alias-label-secondary,#555);line-height:1.45;}
 .vf-prompt{font-size:var(--dsw-font-xxs-12-font-size,11px);color:var(--dsw-alias-label-tertiary,#888);line-height:1.4;max-height:56px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;}
 .vf-prompt.en{color:var(--dsw-alias-label-secondary,#666);}
+.vf-en-input{width:100%;font:inherit;font-size:12px;line-height:1.6;padding:8px 10px;border-radius:var(--dsw-radius-sm,6px);border:1px solid var(--dsw-alias-border-l3,#ddd);background:var(--dsw-specific-input-major,transparent);color:inherit;resize:vertical;}
 .vf-camtag{font-size:11px;font-family:ui-monospace,monospace;color:var(--dsw-alias-label-secondary,#555);margin-bottom:3px;}
 .vf-prompt-tag{font-size:10px;letter-spacing:.06em;color:var(--dsw-alias-label-tertiary,#888);margin-bottom:2px;}
 .vf-prompt-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start;}
@@ -1335,12 +1338,10 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 												className: "vf-btn",
 												type: "button",
 												title: promptDirty ? t("saveBeforeTranslate") : t("translateHint"),
-												disabled: busy || translating || !positive.trim(),
+												disabled: busy || translating || !positive.trim() || promptDirty,
 												onClick: async () => {
 													setTranslating(true);
 													try {
-														// 译的是落盘的那一版:改过就先保存,再译
-														if (promptDirty && (await onSave(shot.id)) === false) return;
 														await onTranslate(shot);
 													} finally {
 														setTranslating(false);
@@ -1350,7 +1351,15 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 											translating ? t("translating") : shot.prompt?.positiveEn ? t("retranslate") : t("translate"),
 										),
 									),
-									h("div", { className: "vf-prompt en" }, shot.prompt?.positiveEn || t("notTranslated")),
+									h("textarea", {
+										className: "vf-en-input",
+										rows: 9,
+										value: draft.prompt?.positiveEn ?? "",
+										placeholder: t("notTranslated"),
+										"aria-label": t("promptEn"),
+										onChange: (e) => onDraftChange(shot.id, { prompt: { ...(draft.prompt ?? {}), positiveEn: e.target.value } }),
+									}),
+									h("span", { className: "vf-hint" }, t("enEditableHint")),
 									promptDirty ? h("span", { className: "vf-hint" }, t("saveBeforeTranslate")) : null,
 								),
 							),
@@ -1908,7 +1917,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 						label: shot.label ?? "",
 						dialogue: (shot.dialogue ?? []).map((entry) => ({ ...entry })),
 						beat: shot.beat ?? "",
-						prompt: { positive: shot.prompt?.positive ?? "", negative: shot.prompt?.negative ?? "" },
+						prompt: { positive: shot.prompt?.positive ?? "", negative: shot.prompt?.negative ?? "", positiveEn: shot.prompt?.positiveEn ?? "" },
 						size: shot.shot?.size ?? "",
 						move: shot.shot?.move ?? "",
 						duration: shot.shot?.duration ?? 5,
@@ -1955,7 +1964,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 							label: draft.label,
 							dialogue: draft.dialogue ?? [],
 							beat: draft.beat,
-							prompt: { positive: draft.prompt?.positive ?? "", negative: draft.prompt?.negative ?? "" },
+							prompt: { positive: draft.prompt?.positive ?? "", negative: draft.prompt?.negative ?? "", positiveEn: draft.prompt?.positiveEn ?? "" },
 							size: draft.size,
 							move: draft.move,
 							duration: draft.duration,

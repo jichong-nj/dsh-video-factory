@@ -735,6 +735,24 @@ await test("translateShot 校验不过会重试一次,仍不过则报错且不�
 	assert.equal(after.prompt.positiveEn ?? "", "", "失败的翻译不能落盘");
 });
 
+await test("编辑页可以手改英文:保存才落盘,且不会被标成过期", async () => {
+	const svc = new VideoService({ root, git: false, llm: echoTranslate(), defaultModel: () => ({ provider: "p", model: "m" }), logger: { warn() {} } });
+	const { project: p, shotId } = await makeTranslateProject(svc);
+	await svc.translateShot(p.id, shotId, {});
+	const before = (await svc.getProject(p.id)).shots.find((item) => item.id === shotId).prompt.positiveEn;
+	assert.match(before, /English body/);
+	// 手改英文:保存后落盘,并且按当前中文对齐指纹(不算过期)
+	const hand = "subject_definitions:\n<Subject 1> is Sisi.\ndetailed_description:\nHand written by the author.";
+	await svc.applyShotPlan(p.id, shotId, { prompt: { positive: "小狮子在草地上抬头。", negative: "", positiveEn: hand } });
+	const after = (await svc.getProject(p.id)).shots.find((item) => item.id === shotId);
+	assert.equal(after.prompt.positiveEn, hand, "手改的英文要保存");
+	assert.equal(svc.checkShot(p.id, shotId).translation.stale, false, "手改过的不该立刻标过期");
+	// 不带 positiveEn 保存(例如只改景别)不能把英文弄丢
+	await svc.applyShotPlan(p.id, shotId, { prompt: { positive: "小狮子在草地上抬头。", negative: "" }, size: "近景" });
+	const kept = (await svc.getProject(p.id)).shots.find((item) => item.id === shotId);
+	assert.equal(kept.prompt.positiveEn, hand, "没传英文时保持原样");
+});
+
 await test("锁定分镜默认拒绝翻译", async () => {
 	const svc = new VideoService({ root, git: false, llm: echoTranslate(), defaultModel: () => ({ provider: "p", model: "m" }), logger: { warn() {} } });
 	const { project: p, shotId } = await makeTranslateProject(svc);
