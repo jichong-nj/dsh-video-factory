@@ -387,9 +387,9 @@ await test("台词与尺寸会被追加进提示词", async () => {
 	};
 	const out = appendSceneClauses(shot.prompt.positive, shot, entities);
 	assert.match(out, /思思 \(S1\) 说:<d>\[Chinese\]别害怕,我慢慢救你。<\/d>/, "台词必须用 H3 的 <d> 标签");
-	assert.match(out, /严格逐字朗读 <d> 内文字/);
+	assert.match(out, /只朗读 <d> 标签内的文字/);
 	assert.match(out, /思思约1.1米高/);
-	assert.match(out, /角色设定:思思\(主角,6岁女孩;清脆童声\)/, "定位与音色要注入");
+	assert.match(out, /【角色设定·只用于造型与音色,严禁朗读】思思\(主角,6岁女孩;清脆童声\)/, "定位与音色要注入,且标明不要朗读");
 	assert.match(out, /老虎\(先急躁后憨厚;低沉男声\)/);
 	assert.match(out, /老虎约0.9米高/);
 	assert.ok(!out.includes("蚂蚁"), "没出现在这一镜的角色不该写进任何条款");
