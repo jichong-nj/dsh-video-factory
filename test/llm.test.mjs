@@ -603,6 +603,16 @@ await test("英文定稿也能通过官方检查(音色定义按英文写法识�
 	assert.equal(checkPrompt(enVoice).some((item) => item.code === "audio-def"), false, "「<Audio 1> is the voice of X」也要算定义");
 });
 
+await test("音色只在 retention_analysis 定义一次,details 里不重复", async () => {
+	const { wrapOfficialSections } = await import("../lib/service.mjs");
+	const voices = [{ index: 1, label: "思思", subject: 1 }];
+	const text = wrapOfficialSections("森林里,<Picture 1> 抬头。<Picture 1> (S1) 说:<d>[Chinese]你好。</d>", [{ index: 1, label: "思思" }], voices, []);
+	const refs = (text.match(/<Audio 1>/g) ?? []).length;
+	assert.equal(refs, 1, "整份提示词里 <Audio 1> 只该出现一次");
+	assert.match(text.split("detailed_description:")[1], /^[\s\S]*?(?!<Audio 1> is)/, "正文不再写「<Audio 1> is …」");
+	assert.ok(!/<Audio 1> is/.test(text), "旧的「<Audio 1> 是…的声音」句子不该再出现");
+});
+
 await test("有台词时 soundscape 不再写「无对白」", async () => {
 	const { wrapOfficialSections } = await import("../lib/service.mjs");
 	const silent = wrapOfficialSections("森林里只有风声。", [], [], []);
