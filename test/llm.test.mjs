@@ -11,12 +11,15 @@ import {
 	appendPictureBindings,
 	assembleText,
 	buildShotPrompt,
+	buildTranslatePrompt,
+	cleanTranslated,
 	extractJson,
 	extractJsonSafe,
 	ensurePicturePrefix,
 	hasPictureRefs,
 	normalizeRefined,
 	normalizeShots,
+	verifyTranslation,
 } from "../lib/llm.mjs";
 import { VideoService, appendSceneClauses, expandMentions } from "../lib/service.mjs";
 import { hasCharacterRefs } from "../lib/llm.mjs";
@@ -88,6 +91,9 @@ await test("normalizeShots 丢掉没内容的条目,补默认时长", async () =
 /* ── service 集成(假模型) ── */
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "vwb-llm-"));
+/** 素材只需要"文件存在",内容无所谓(这里不真的解码图片)。 */
+const ballImg = path.join(root, "ball.png");
+fs.writeFileSync(ballImg, "x");
 
 const modelReply = {
 	shots: [
@@ -456,6 +462,200 @@ await test("没有模型时 planStoryboard 报 no-model,规则切分仍可用", 
 	await assert.rejects(() => svc.planStoryboard(p.id, {}), /no-model|没有可用/);
 	const fallback = await svc.splitStoryboard(p.id, {});
 	assert.equal(fallback.created, 2);
+});
+
+/* ── 中译英 ── */
+
+const ZH_FINAL = `CUT 1(单镜头,一镜到底,不切镜,不出现第二个场景)。
+subject_definitions:
+<Subject 1> is 阿布, appearance follows <Picture 1>.
+summary:
+[reference generation + audio reference] 阿布的带音色参考的单镜头片段。
+retention_analysis:
+<Subject 1> (appears in [Shot 1]): fully_preserved - appearance follows <Picture 1>.
+<Audio 1>: reference - provides the vocal timbre for <Subject 1> (阿布).
+detailed_description:
+<Subject 1> 在草地上抬头。<Subject 1> (S1) 说:<d>[Chinese]我饿了。</d>
+overall_soundscape:
+仅自然环境声,无对白。
+non_diegetic_music:
+N/A`;
+
+const EN_FINAL = `CUT 1(single continuous shot, one take, no cuts, no second scene).
+subject_definitions:
+<Subject 1> is Abu, appearance follows <Picture 1>.
+summary:
+[reference generation + audio reference] A single continuous shot of Abu with a voice reference.
+retention_analysis:
+<Subject 1> (appears in [Shot 1]): fully_preserved - appearance follows <Picture 1>.
+<Audio 1>: reference - provides the vocal timbre for <Subject 1> (Abu).
+detailed_description:
+<Subject 1> lifts his head in the grass. <Subject 1> (S1) says:<d>[Chinese]我饿了。</d>
+overall_soundscape:
+Only natural ambience, no dialogue.
+non_diegetic_music:
+N/A`;
+
+await test("翻译提示词:列清硬规则,重试时把报错逐条带上", async () => {
+	const base = buildTranslatePrompt({ prompt: ZH_FINAL });
+	assert.match(base.system, /<Subject N>/);
+	assert.match(base.system, /<d>/);
+	assert.ok(base.user.includes("<Subject 1>"), "原文要整段带给模型");
+	assert.ok(!base.user.includes("previous attempt"), "首次不带重试说明");
+	const retry = buildTranslatePrompt({ prompt: ZH_FINAL, strict: ["译文丢了标记 <Audio 1>"] });
+	assert.match(retry.user, /译文丢了标记 <Audio 1>/);
+});
+
+await test("cleanTranslated 去掉围栏与开场白", async () => {
+	assert.equal(cleanTranslated("```text\nsubject_definitions:\nX\n```"), "subject_definitions:\nX");
+	assert.equal(cleanTranslated("Here is the translation:\nsubject_definitions:\nX"), "subject_definitions:\nX");
+	assert.equal(cleanTranslated("Translation:\n  subject_definitions:\nX  "), "subject_definitions:\nX");
+});
+
+await test("verifyTranslation:合格的译文通过", async () => {
+	const verdict = verifyTranslation(ZH_FINAL, EN_FINAL);
+	assert.equal(verdict.ok, true, JSON.stringify(verdict.issues));
+});
+
+await test("verifyTranslation:丢标记/改台词/加台词/丢段落都要报错", async () => {
+	const noMarker = verifyTranslation(ZH_FINAL, EN_FINAL.replaceAll("<Audio 1>", "<Audio>"));
+	assert.equal(noMarker.ok, false);
+	assert.ok(noMarker.issues.some((item) => item.code === "audio-def" || item.code === "marker-missing"));
+
+	const changed = verifyTranslation(ZH_FINAL, EN_FINAL.replace("我饿了。", "I am hungry."));
+	assert.equal(changed.ok, false);
+	assert.ok(changed.issues.some((item) => item.code === "dialogue-changed"), JSON.stringify(changed.issues));
+
+	const invented = verifyTranslation(ZH_FINAL, EN_FINAL.replace("<d>[Chinese]我饿了。</d>", "<d>[Chinese]我饿了。</d>\n<d>[Chinese]别走。</d>"));
+	assert.equal(invented.ok, false);
+	assert.ok(invented.issues.some((item) => item.code === "dialogue-count" || item.code === "dialogue-invented"));
+
+	const noSection = verifyTranslation(ZH_FINAL, EN_FINAL.replace("overall_soundscape:", "soundscape:"));
+	assert.equal(noSection.ok, false);
+	assert.ok(noSection.issues.some((item) => item.code === "section-missing"));
+});
+
+await test("verifyTranslation:台词之外还留中文只报警,不算错", async () => {
+	const verdict = verifyTranslation(ZH_FINAL, EN_FINAL.replace("Only natural ambience, no dialogue.", "仅自然环境声。"));
+	assert.equal(verdict.ok, true);
+	assert.ok(verdict.issues.some((item) => item.code === "chinese-left" && item.level === "warn"));
+});
+
+/** 假模型:从请求里取出中文提示词,造一版"合格的英文",便于测落盘与重试。 */
+function echoTranslate({ breakFirst = false } = {}) {
+	const calls = [];
+	return {
+		calls,
+		async *stream(options) {
+			calls.push(options);
+			const user = options.messages.find((m) => m.role === "user").content[0].text;
+			const src = user.split("\n---\n")[1] ?? "";
+			const dialogue = [...src.matchAll(/<d>[\s\S]*?<\/d>/g)].map((m) => m[0]);
+			const markers = [...new Set([...src.matchAll(/<(?:Subject|Picture|Audio|Video) \d+>/g)].map((m) => m[0]))];
+			const sids = [...new Set([...src.matchAll(/\(S\d+\)/g)].map((m) => m[0]))];
+			let out = [
+				"subject_definitions:",
+				...markers.map((m) => `${m} English definition.`),
+				"summary:",
+				"[reference generation] English summary.",
+				"retention_analysis:",
+				...markers.map((m) => `${m} (appears in [Shot 1]): fully_preserved - english.`),
+				"detailed_description:",
+				`English body ${sids.join(" ")} ${dialogue.join(" ")}`,
+				"overall_soundscape:",
+				"Only ambience.",
+				"non_diegetic_music:",
+				"N/A",
+			].join("\n");
+			if (breakFirst && calls.length === 1) out = "subject_definitions:\nnothing else";
+			yield { type: "text-delta", index: 0, text: out };
+			yield { type: "finish", reason: { kind: "stop" } };
+		},
+	};
+}
+
+const makeTranslateProject = async (svc) => {
+	const p = await svc.createProject({ name: `译-${Math.random().toString(36).slice(2, 6)}`, resolution: "720x1280" });
+	await svc.writeScript(p.id, { text: "## 一\n阿布开口。" });
+	const shot = await svc.upsertShot(p.id, {
+		label: "说话",
+		beat: "阿布开口",
+		cast: ["c-abu"],
+		prompt: { positive: "小狮子在草地上抬头。@阿布-说:我饿了。" },
+	});
+	await svc.addAsset(p.id, { kind: "cast", entityId: "c-abu", sourcePath: ballImg, label: "阿布" });
+	return { project: p, shotId: shot.id };
+};
+
+await test("translateShot 落盘英文定稿,中文原文不动", async () => {
+	const svc = new VideoService({ root, git: false, llm: echoTranslate(), defaultModel: () => ({ provider: "p", model: "m" }), logger: { warn() {} } });
+	const { project: p, shotId } = await makeTranslateProject(svc);
+	const out = await svc.translateShot(p.id, shotId, {});
+	assert.match(out.positiveEn, /English body/);
+	assert.equal(out.attempts, 1);
+	const detail = await svc.getProject(p.id);
+	const shot = detail.shots.find((item) => item.id === shotId);
+	assert.match(shot.prompt.positiveEn, /English body/);
+	assert.match(shot.prompt.positive, /我饿了/, "中文原文不能被覆盖");
+	assert.equal(shot.prompt.translatedHash.length, 16);
+	// 台词原样保留,标记都在
+	assert.ok(shot.prompt.positiveEn.includes("<d>[Chinese]我饿了。</d>"));
+	const check = svc.checkShot(p.id, shotId);
+	assert.equal(check.translation.has, true);
+	assert.equal(check.translation.stale, false);
+	// 中文再改 → 英文定稿过期
+	await svc.upsertShot(p.id, { id: shotId, prompt: { ...shot.prompt, positive: "小狮子在草地上低头。" } });
+	assert.equal(svc.checkShot(p.id, shotId).translation.stale, true);
+});
+
+await test("translateShot 校验不过会重试一次,仍不过则报错且不落盘", async () => {
+	const llmOk = echoTranslate({ breakFirst: true });
+	const svc = new VideoService({ root, git: false, llm: llmOk, defaultModel: () => ({ provider: "p", model: "m" }), logger: { warn() {} } });
+	const { project: p, shotId } = await makeTranslateProject(svc);
+	const out = await svc.translateShot(p.id, shotId, {});
+	assert.equal(out.attempts, 2, "第一次不合格应该重试");
+	assert.equal(llmOk.calls.length, 2);
+	assert.match(String(llmOk.calls[1].messages.find((m) => m.role === "user").content[0].text), /previous attempt|fix them/i);
+
+	// 两次都不合格:必须报错,而且不能把半成品写进分镜
+	const bad = {
+		async *stream() {
+			yield { type: "text-delta", index: 0, text: "subject_definitions:\n只有一句话,没有标记。" };
+			yield { type: "finish", reason: { kind: "stop" } };
+		},
+	};
+	const svcBad2 = new VideoService({ root, git: false, llm: bad, defaultModel: () => ({ provider: "p", model: "m" }), logger: { warn() {} } });
+	const { project: p3, shotId: shot3 } = await makeTranslateProject(svcBad2);
+	await assert.rejects(() => svcBad2.translateShot(p3.id, shot3, {}), /没过校验|translate-invalid/);
+	const after = (await svcBad2.getProject(p3.id)).shots.find((item) => item.id === shot3);
+	assert.equal(after.prompt.positiveEn ?? "", "", "失败的翻译不能落盘");
+});
+
+await test("锁定分镜默认拒绝翻译", async () => {
+	const svc = new VideoService({ root, git: false, llm: echoTranslate(), defaultModel: () => ({ provider: "p", model: "m" }), logger: { warn() {} } });
+	const { project: p, shotId } = await makeTranslateProject(svc);
+	await svc.setShotLock(p.id, shotId, true);
+	await assert.rejects(() => svc.translateShot(p.id, shotId, {}), /锁定/);
+	const forced = await svc.translateShot(p.id, shotId, { force: true });
+	assert.match(forced.positiveEn, /English body/);
+});
+
+await test("渲染优先提交英文定稿,不再套中文骨架", async () => {
+	const svc = new VideoService({ root, git: false, llm: echoTranslate(), defaultModel: () => ({ provider: "p", model: "m" }), logger: { warn() {} } });
+	const { project: p, shotId } = await makeTranslateProject(svc);
+	await svc.translateShot(p.id, shotId, {});
+	// 用一份最小 t2v 工作流跑一次渲染,截下真正提交的提示词
+	const wf = path.join(root, "wf-en.json");
+	fs.writeFileSync(wf, JSON.stringify({ prompt: { "302": { class_type: "CLIPTextEncode", inputs: { text: "" } } } }));
+	await svc.saveRecipe({ id: "t2v-en", kind: "t2v", workflowSource: wf, needs: ["prompt"], params: { prompt: "302.inputs.text" } }, { projectId: p.id });
+	const captured = [];
+	svc.comfy = { uploadImage: async () => null, submit: async (graph) => { captured.push(graph); return { promptId: "p-en" }; } };
+	await svc.upsertShot(p.id, { id: shotId, recipe: "t2v-en" });
+	await svc.render(p.id, { shotId, seed: 3 });
+	const graph = captured.at(-1);
+	assert.match(graph["302"].inputs.text, /English body/);
+	assert.ok(!graph["302"].inputs.text.includes("单镜头"), "英文定稿不该再被塞进中文 CUT 从句");
+	assert.ok(!graph["302"].inputs.text.includes("避免:"), "没有注入时不该出现中文后缀");
 });
 
 console.log(`llm: ${results.length} 项`);
