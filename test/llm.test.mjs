@@ -21,7 +21,7 @@ import {
 	normalizeShots,
 	verifyTranslation,
 } from "../lib/llm.mjs";
-import { VideoService, appendSceneClauses, expandMentions } from "../lib/service.mjs";
+import { VideoService, appendSceneClauses, checkPrompt, expandMentions } from "../lib/service.mjs";
 import { hasCharacterRefs } from "../lib/llm.mjs";
 
 const results = [];
@@ -533,6 +533,13 @@ await test("verifyTranslation:丢标记/改台词/加台词/丢段落都要报�
 	const noSection = verifyTranslation(ZH_FINAL, EN_FINAL.replace("overall_soundscape:", "soundscape:"));
 	assert.equal(noSection.ok, false);
 	assert.ok(noSection.issues.some((item) => item.code === "section-missing"));
+});
+
+await test("英文定稿也能通过官方检查(音色定义按英文写法识别)", async () => {
+	const issues = checkPrompt(EN_FINAL);
+	assert.deepEqual(issues.filter((item) => item.level === "error"), [], JSON.stringify(issues));
+	const enVoice = EN_FINAL.replace("<Audio 1>: reference - provides the vocal timbre for <Subject 1> (Abu).", "<Audio 1> is the voice of Abu.");
+	assert.equal(checkPrompt(enVoice).some((item) => item.code === "audio-def"), false, "「<Audio 1> is the voice of X」也要算定义");
 });
 
 await test("verifyTranslation:台词之外还留中文只报警,不算错", async () => {
