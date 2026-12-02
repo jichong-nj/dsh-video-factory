@@ -64,6 +64,9 @@ window.__ModuleLoader__.load({
 			modelReady: "模型:{model}", modelNone: "没有可用模型",
 			shooting: "分镜", shot: "分镜", addShot: "新建分镜", emptyShots: "还没有分镜。可以先「一键生成分镜」,或在对话里让我按剧本拆。",
 			beat: "剧情摘要", beatHint: "不进提示词;细化时作为依据,也会用来匹配出场角色", prompt: "提示词", duration: "时长(秒)", recipe: "工作流", firstFrame: "首帧", lastFrame: "尾帧",
+			promptZh: "中文提示词", promptEn: "英文定稿", words: "词", translate: "翻译成英文", retranslate: "重新翻译", translating: "翻译中…",
+			translateHint: "把这一镜最终提交的中文提示词整段译成英文:标记与台词逐字保留,台词不翻译。定稿后渲染优先用英文。",
+			enStale: "中文改过了,英文定稿已过期", enSaved: "已生成英文定稿", enFailed: "翻译失败",
 			autoFrame: "自动(场景/角色基准)", preview: "预览", regenerate: "重新生成", remove: "删除",
 			moveUp: "上移", moveDown: "下移", lock: "锁定", unlock: "解锁", trim: "入点/出点", toEnd: "到片尾",
 			frameBack: "退一帧", frameForward: "进一帧", queued: "已提交", cached: "命中缓存", rendering: "生成中", done: "完成", failed: "失败",
@@ -125,6 +128,9 @@ window.__ModuleLoader__.load({
 			modelReady: "Model: {model}", modelNone: "No model available",
 			shooting: "Shots", shot: "Shot", addShot: "Add shot", emptyShots: "No shots yet. Generate a storyboard, or ask the agent to split the script.",
 			beat: "Story beat", beatHint: "Not sent to the prompt — it seeds refinement and character matching", prompt: "Prompt", duration: "Duration (s)", recipe: "Workflow", firstFrame: "First frame", lastFrame: "Last frame",
+			promptZh: "Chinese prompt", promptEn: "English final", words: "words", translate: "Translate to English", retranslate: "Re-translate", translating: "Translating…",
+			translateHint: "Translate this shot's final Chinese prompt as a whole: markers and dialogue stay byte for byte, dialogue is not translated. Rendering prefers the English final once saved.",
+			enStale: "Chinese changed — the English final is out of date", enSaved: "English final saved", enFailed: "Translation failed",
 			autoFrame: "Auto (scene/character reference)", preview: "Preview", regenerate: "Re-render", remove: "Delete",
 			moveUp: "Move up", moveDown: "Move down", lock: "Lock", unlock: "Unlock", trim: "In / out", toEnd: "to end",
 			frameBack: "One frame back", frameForward: "One frame forward", queued: "Submitted", cached: "Cache hit", rendering: "Rendering", done: "Done", failed: "Failed",
@@ -351,6 +357,8 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 .vf-label{font-size:var(--dsw-font-xs-13-font-size,13px);font-weight:600;}
 .vf-beat{font-size:var(--dsw-font-xxs-12-font-size,12px);color:var(--dsw-alias-label-secondary,#555);line-height:1.45;}
 .vf-prompt{font-size:var(--dsw-font-xxs-12-font-size,11px);color:var(--dsw-alias-label-tertiary,#888);line-height:1.4;max-height:56px;overflow:auto;white-space:pre-wrap;}
+.vf-prompt.en{max-height:110px;border-left:2px solid var(--dsw-alias-border-l2,#e6e6e6);padding-left:6px;}
+.vf-prompt-tag{font-size:10px;letter-spacing:.06em;color:var(--dsw-alias-label-tertiary,#888);margin-bottom:2px;}
 .vf-badge{font-size:10px;padding:1px 6px;border-radius:999px;border:1px solid var(--dsw-alias-border-l3,#ddd);color:var(--dsw-alias-label-secondary,#666);}
 .vf-badge.ok{color:var(--dsw-alias-state-success-primary,#2e7d32);border-color:currentColor;}
 .vf-badge.warn{color:var(--dsw-alias-state-warn-primary,#b25b00);border-color:currentColor;}
@@ -1124,6 +1132,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			onSetDefault,
 			onTrim,
 			onLock,
+			onTranslate,
 			onFrames,
 			recipes,
 			onRecipe,
@@ -1134,6 +1143,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			onDiscard,
 		}) {
 			const [check, setCheck] = useState(null);
+			const [translating, setTranslating] = useState(false);
 			const [trimOpen, setTrimOpen] = useState(false);
 			const [confirming, setConfirming] = useState(false);
 			const [versionOpen, setVersionOpen] = useState(false);
@@ -1253,7 +1263,22 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 						)
 					: h(React.Fragment, null,
 							shot.beat ? h("div", { className: "vf-beat" }, shot.beat) : null,
-							positive ? h("div", { className: "vf-prompt" }, positive) : null,
+							positive
+								? h("div", { className: "vf-prompt" }, h("div", { className: "vf-prompt-tag" }, t("promptZh")), positive)
+								: null,
+							shot.prompt?.positiveEn
+								? h(
+										"div",
+										{ className: "vf-prompt en" },
+										h(
+											"div",
+											{ className: "vf-prompt-tag" },
+											`${t("promptEn")} · ${String(shot.prompt.positiveEn).split(/\s+/).filter(Boolean).length} ${t("words")}`,
+											item.translation?.stale ? h("span", { className: "vf-badge warn", title: t("enStale") }, "⚠") : null,
+										),
+										shot.prompt.positiveEn,
+									)
+								: null,
 						),
 
 				h(
@@ -1313,6 +1338,24 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 									setCheck(res?.ok ? res.data : { ok: false, issues: [{ message: res?.message ?? "检查失败" }] });
 								},
 							}, "检查"),
+							h(
+								"button",
+								{
+									className: "vf-btn",
+									type: "button",
+									title: t("translateHint"),
+									disabled: busy || translating || (!positive.trim() && Boolean(shot.prompt?.positive)),
+									onClick: async () => {
+										setTranslating(true);
+										try {
+											await onTranslate(shot);
+										} finally {
+											setTranslating(false);
+										}
+									},
+								},
+								translating ? t("translating") : shot.prompt?.positiveEn ? t("retranslate") : t("translate"),
+							),
 							check
 								? h("span", { className: "vf-hint", style: { color: check.ok ? "var(--dsw-alias-state-success-primary,#2e7d32)" : "var(--dsw-alias-state-business-primary,#2f6fed)" } },
 										check.ok ? "✓ 官方检查通过" : `⚠ ${(check.issues ?? []).length} 个问题:${(check.issues ?? []).map((i) => i.message).join(";")}`)
@@ -2046,6 +2089,17 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 				}
 			};
 
+			const translate = async (shot) => {
+				try {
+					await api("shot.translate", { project: projectId, shotId: shot.id, force: shot.locked === true });
+					await load();
+					refreshList();
+					setNotice(`${t("enSaved")}:${shot.id}`);
+				} catch (e) {
+					setError(`${t("enFailed")}: ${e.message}`);
+				}
+			};
+
 			const lock = async (shot) => {
 				try {
 					await api("shot.lock", { project: projectId, shotId: shot.id, locked: shot.locked !== true });
@@ -2337,6 +2391,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 											onInsert: (shotId) => addShot(shotId, null),
 											onTrim: trim,
 											onLock: lock,
+											onTranslate: translate,
 											onFrames: setFrames,
 											recipes,
 											onRecipe: switchRecipe,
