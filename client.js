@@ -93,7 +93,7 @@ window.__ModuleLoader__.load({
 			renderBtn: "生成", renderMenuHint: "选一个档位出片:预览 0.2MP / 成品 0.4MP / 高清 0.6MP",
 			renderDraftHint: "0.2MP · 最快,先看构图", renderFinalHint: "0.4MP · 正片用", renderHighHint: "0.6MP · 本机上限",
 			dialogueInlineHint: "台词直接写在上面的提示词里,例如「@小白-说:再玩一会儿嘛。」", sizeMoveDuration: "景别 / 运镜 / 时长(秒)", cameraTagHint: "景别+运镜会自动生成这个镜头标签,放进提示词",
-			saveBeforeTranslate: "有改动,翻译前会先保存", enReadonlyHint: "只读,重新翻译才更新",
+			saveBeforeTranslate: "有改动,翻译前会先保存", enReadonlyHint: "只读,重新翻译才更新", autoTag: "自动生成",
 			editing: "编辑中", editHint: "编辑提示词、剧情摘要、景别与时长", versions: "历史版本", pickThenConfirm: "点缩略图预览,点右下角圆圈选中,再点确定", confirm: "确定", versionPick: "选择一个版本播放", setDefault: "设为默认", isDefault: "默认",
 			playVersion: "播放", lockHint: "锁定后禁止编辑与重渲,需先解锁", lockedBadge: "已锁定", lockNow: "锁定此镜", unlockNow: "解锁", batchWorking: "正在按顺序制作", batchStarting: "提交中…",
 			batchDone: "完成 {n} 镜", batchFailed: "{n} 镜失败", fromShot: "起始分镜", toShot: "结束分镜",
@@ -162,7 +162,7 @@ window.__ModuleLoader__.load({
 			renderBtn: "Render", renderMenuHint: "Pick a grade: preview 0.2MP / final 0.4MP / high 0.6MP",
 			renderDraftHint: "0.2MP · fastest, check framing", renderFinalHint: "0.4MP · for the film", renderHighHint: "0.6MP · machine limit",
 			dialogueInlineHint: "Dialogue goes inline in the prompt above, e.g. \"@Xiaobai-说:再玩一会儿嘛。\"", sizeMoveDuration: "Shot size / camera move / duration (s)", cameraTagHint: "Shot size and camera move become this camera tag inside the prompt",
-			saveBeforeTranslate: "Unsaved changes — they will be saved before translating", enReadonlyHint: "Read-only; re-translate to update",
+			saveBeforeTranslate: "Unsaved changes — they will be saved before translating", enReadonlyHint: "Read-only; re-translate to update", autoTag: "auto",
 			editing: "Editing", editHint: "Edit the prompt, beat, shot size and duration", versions: "Versions", pickThenConfirm: "Tap a tile to preview, tap the circle to select, then confirm", confirm: "Confirm", versionPick: "Pick a version to play", setDefault: "Set default", isDefault: "default",
 			playVersion: "Play", lockHint: "Locked shots cannot be edited or re-rendered until unlocked", lockedBadge: "Locked", lockNow: "Lock", unlockNow: "Unlock", batchWorking: "Rendering in order", batchStarting: "Submitting…",
 			batchDone: "{n} shots done", batchFailed: "{n} failed", fromShot: "From shot", toShot: "To shot",
@@ -370,6 +370,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 .vf-beat{font-size:var(--dsw-font-xxs-12-font-size,12px);color:var(--dsw-alias-label-secondary,#555);line-height:1.45;}
 .vf-prompt{font-size:var(--dsw-font-xxs-12-font-size,11px);color:var(--dsw-alias-label-tertiary,#888);line-height:1.4;max-height:56px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;}
 .vf-prompt.en{color:var(--dsw-alias-label-secondary,#666);}
+.vf-camtag{font-size:11px;font-family:ui-monospace,monospace;color:var(--dsw-alias-label-secondary,#555);margin-bottom:3px;}
 .vf-prompt-tag{font-size:10px;letter-spacing:.06em;color:var(--dsw-alias-label-tertiary,#888);margin-bottom:2px;}
 .vf-prompt-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start;}
 .vf-prompt-col{min-width:0;}
@@ -1309,6 +1310,9 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 										h("span", { className: "vf-prompt-tag" }, `${t("promptZh")} · ${positive.length} 字`),
 										h("span", { className: "vf-menu-hint" }, t("mentionHint")),
 									),
+									item.cameraTag
+										? h("div", { className: "vf-camtag", title: t("cameraTagHint") }, item.cameraTag, h("span", { className: "vf-menu-hint" }, ` ${t("autoTag")}`))
+										: null,
 									h(MentionField, {
 										value: positive,
 										rows: 9,
@@ -1379,6 +1383,9 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 									"div",
 									{ className: "vf-prompt-col" },
 									h("div", { className: "vf-prompt-tag" }, t("promptZh")),
+									item.cameraTag
+										? h("div", { className: "vf-camtag", title: t("cameraTagHint") }, item.cameraTag, h("span", { className: "vf-menu-hint" }, ` ${t("autoTag")}`))
+										: null,
 									h("div", { className: "vf-prompt" }, positive || t("needPrompt")),
 								),
 								h(

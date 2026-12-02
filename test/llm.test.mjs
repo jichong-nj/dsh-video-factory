@@ -22,7 +22,7 @@ import {
 	verifyTranslation,
 } from "../lib/llm.mjs";
 import { VideoService, appendSceneClauses, checkPrompt, expandMentions, normalizeDialogueLines } from "../lib/service.mjs";
-import { cameraTag } from "../lib/camera.mjs";
+import { cameraTag, hoistCameraTag } from "../lib/camera.mjs";
 import { hasCharacterRefs } from "../lib/llm.mjs";
 
 const results = [];
@@ -509,6 +509,27 @@ await test("景别/运镜生成方括号镜头标签(固定词表,不靠模型�
 	assert.equal(cameraTag("", "静止"), "[Static]");
 	assert.equal(cameraTag("中景", ""), "[Medium Shot]");
 	assert.equal(cameraTag("", ""), "", "两样都没填就不生成标签");
+});
+
+await test("镜头标签提到 detailed_description 第一行(音色定义不抢位置)", async () => {
+	const text = [
+		"subject_definitions:",
+		"<Subject 1> is Sisi.",
+		"detailed_description:",
+		"<Audio 1> is Sisi's voice.",
+		"[Wide Shot + Slow Dolly In]",
+		"CUT 1(single continuous shot).",
+	].join("\n");
+	const hoisted = hoistCameraTag(text);
+	assert.equal(
+		hoisted.split("detailed_description:")[1].trim().split("\n")[0],
+		"[Wide Shot + Slow Dolly In]",
+		"标签要排第一行",
+	);
+	assert.equal((hoisted.match(/\[Wide Shot \+ Slow Dolly In\]/g) ?? []).length, 1, "只能留一处");
+	// 没有标签的文本原样返回
+	const plain = "detailed_description:\n<Audio 1> is Sisi's voice.";
+	assert.equal(hoistCameraTag(plain), plain);
 });
 
 await test("镜头标签放在 detailed_description 最前面,不是中文从句", async () => {
