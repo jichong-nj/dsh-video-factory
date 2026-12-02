@@ -232,7 +232,12 @@ test("分镜卡片能真正渲染出来(防运行时白屏)", () => {
 		translation: { has: true, stale: true, translatedAt: new Date().toISOString() },
 		shot: { ...baseItem.shot, prompt: { ...baseItem.shot.prompt, positiveEn: "subject_definitions:\n<Subject 1> is Sisi." } },
 	};
-	const enTree = JSON.stringify(ShotCard({ ...props, item: enItem }));
+	// 默认收起:标题 + 剧情摘要 + 操作,提示词整块不渲染(一屏能看更多镜)
+	const folded = JSON.stringify(ShotCard({ ...props, item: enItem }));
+	assert.ok(!/vf-prompt-cols/.test(folded), "收起时不该渲染提示词区");
+	assert.match(folded, /▸ 展开/, "收起时要有展开按钮");
+	const enTree = JSON.stringify(ShotCard({ ...props, item: enItem, initialOpen: true }));
+	assert.match(enTree, /▼|▾ 收起/, "展开时按钮变成收起");
 	assert.match(enTree, /vf-prompt-cols/, "中英要左右两栏");
 	assert.match(enTree, /vf-prompt en/, "英文定稿要单独一块");
 	assert.match(enTree, /<Subject 1> is Sisi/, "英文正文要显示出来");
@@ -240,7 +245,7 @@ test("分镜卡片能真正渲染出来(防运行时白屏)", () => {
 	// 翻译按钮只有一处,且在中英对照区里(不在底部操作条)
 	assert.equal((enTree.match(/翻译成英文|重新翻译/g) ?? []).length, 1, "翻译按钮只留一个");
 	// 没有英文时右栏给占位,按钮仍在
-	const noEnTree = JSON.stringify(ShotCard({ ...props, item: baseItem }));
+	const noEnTree = JSON.stringify(ShotCard({ ...props, item: baseItem, initialOpen: true }));
 	assert.match(noEnTree, /vf-prompt-cols/);
 	assert.match(noEnTree, /尚未翻译/, "没翻译时要有占位");
 });

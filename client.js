@@ -65,6 +65,7 @@ window.__ModuleLoader__.load({
 			shooting: "分镜", shot: "分镜", addShot: "新建分镜", emptyShots: "还没有分镜。可以先「一键生成分镜」,或在对话里让我按剧本拆。",
 			beat: "剧情摘要", beatHint: "不进提示词;细化时作为依据,也会用来匹配出场角色", prompt: "提示词", duration: "时长(秒)", recipe: "工作流", firstFrame: "首帧", lastFrame: "尾帧",
 			promptZh: "中文提示词", promptEn: "英文定稿", words: "词", translate: "翻译成英文", retranslate: "重新翻译", translating: "翻译中…", notTranslated: "尚未翻译",
+			expand: "展开", collapse: "收起", expandHint: "展开看中英文提示词", collapseHint: "收起,只看标题和操作",
 			translateHint: "把这一镜最终提交的中文提示词整段译成英文:标记与台词逐字保留,台词不翻译。定稿后渲染优先用英文。",
 			enStale: "中文改过了,英文定稿已过期", enSaved: "已生成英文定稿", enFailed: "翻译失败",
 			autoFrame: "自动(场景/角色基准)", preview: "预览", regenerate: "重新生成", remove: "删除",
@@ -129,6 +130,7 @@ window.__ModuleLoader__.load({
 			shooting: "Shots", shot: "Shot", addShot: "Add shot", emptyShots: "No shots yet. Generate a storyboard, or ask the agent to split the script.",
 			beat: "Story beat", beatHint: "Not sent to the prompt — it seeds refinement and character matching", prompt: "Prompt", duration: "Duration (s)", recipe: "Workflow", firstFrame: "First frame", lastFrame: "Last frame",
 			promptZh: "Chinese prompt", promptEn: "English final", words: "words", translate: "Translate to English", retranslate: "Re-translate", translating: "Translating…", notTranslated: "Not translated yet",
+			expand: "Expand", collapse: "Collapse", expandHint: "Show the Chinese and English prompts", collapseHint: "Collapse to just the title and actions",
 			translateHint: "Translate this shot's final Chinese prompt as a whole: markers and dialogue stay byte for byte, dialogue is not translated. Rendering prefers the English final once saved.",
 			enStale: "Chinese changed — the English final is out of date", enSaved: "English final saved", enFailed: "Translation failed",
 			autoFrame: "Auto (scene/character reference)", preview: "Preview", regenerate: "Re-render", remove: "Delete",
@@ -361,7 +363,8 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 .vf-prompt-tag{font-size:10px;letter-spacing:.06em;color:var(--dsw-alias-label-tertiary,#888);margin-bottom:2px;}
 .vf-prompt-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start;}
 .vf-prompt-col{min-width:0;}
-.vf-prompt-cols .vf-prompt{max-height:150px;}
+.vf-prompt-cols .vf-prompt{max-height:280px;}
+.vf-toggle{font-size:11px;padding:0 8px;color:var(--dsw-alias-label-secondary,#666);}
 .vf-prompt-col + .vf-prompt-col{border-left:1px solid var(--dsw-alias-border-l2,#e6e6e6);padding-left:10px;}
 .vf-prompt-tag-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:2px;}
 .vf-prompt-tag-row .vf-prompt-tag{margin-bottom:0;}
@@ -1148,8 +1151,11 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			onDraftChange,
 			onSave,
 			onDiscard,
+			initialOpen,
 		}) {
 			const [check, setCheck] = useState(null);
+			// 分镜卡默认收起:一屏能看到更多镜;展开才看中英文提示词
+			const [open, setOpen] = useState(initialOpen === true);
 			const [translating, setTranslating] = useState(false);
 			const [trimOpen, setTrimOpen] = useState(false);
 			const [confirming, setConfirming] = useState(false);
@@ -1234,6 +1240,17 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 						: null,
 					draft ? h("span", { className: "vf-badge warn" }, draft.source === "ai" ? t("aiSuggestion") : t("unsaved")) : null,
 					h(Badge, { state: shot.state }),
+					h(
+						"button",
+						{
+							className: "vf-btn ghost vf-toggle",
+							type: "button",
+							"aria-expanded": open,
+							title: open ? t("collapseHint") : t("expandHint"),
+							onClick: () => setOpen((value) => !value),
+						},
+						open ? `▾ ${t("collapse")}` : `▸ ${t("expand")}`,
+					),
 				),
 
 				draft
@@ -1271,7 +1288,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 					: h(React.Fragment, null,
 							shot.beat ? h("div", { className: "vf-beat" }, shot.beat) : null,
 							// 中英对照:左边母语原文,右边英文定稿,翻译按钮在英文那一栏
-							h(
+							open ? h(
 								"div",
 								{ className: "vf-prompt-cols" },
 								h(
@@ -1315,7 +1332,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 									),
 									h("div", { className: "vf-prompt en" }, shot.prompt?.positiveEn || t("notTranslated")),
 								),
-							),
+							) : null,
 						),
 
 				h(
