@@ -934,6 +934,31 @@ await test("角色音色样本会进渲染:上传音频 + 提示词加 <Audio N>
 	assert.ok(record?.inputs?.audio1, "渲染记录要带上音频输入");
 });
 
+await test("台词内联进提示词时,音色同样会绑上(<Audio N> + 上传)", async () => {
+	const svc = new VideoService({ root, comfyUrl: baseUrl, git: false, pollIntervalMs: 10, logger: { info() {}, warn() {} } });
+	const p = await svc.createProject({ name: "内联音色", aspect: "9:16", resolution: "720x1280" });
+	await svc.writeScript(p.id, { text: "## 一\n大象说话。" });
+	const shots = await svc.applyStoryboard(p.id, [
+		{ label: "一", beat: "大象开口", cast: ["c-ant"], prompt: { positive: "大象站在河边,画面足够长。@大象-说:我渴了。" } },
+	]);
+	await svc.saveRecipe(
+		{ id: "r2v", kind: "r2v", refs: 1, workflowSource: workflow, needs: ["prompt"], params: { prompt: "1.inputs.text", audio1: "3.inputs.image" } },
+		{ projectId: p.id },
+	);
+	const asset = await svc.addAsset(p.id, { kind: "cast", entityId: "c-ant", label: "大象", sourcePath: image });
+	await svc.upsertShot(p.id, { id: shots.ids[0], refs: [asset.assetId] });
+	const voiceFile = path.join(root, "voice-inline.wav");
+	fs.writeFileSync(voiceFile, Buffer.from("RIFF....WAVEfmt ", "utf8"));
+	await svc.setEntityVoice(p.id, { entityId: "c-ant", sourcePath: voiceFile });
+	const started = await svc.render(p.id, { shotId: shots.ids[0], seed: 11 });
+	await svc.waitRender(started.renderId, 15000);
+	const project = svc.store.resolveProject(p.id);
+	const record = svc.store.listRenders(project, shots.ids[0]).find((item) => item.render_id === started.renderId);
+	assert.ok(record?.inputs?.audio1, "内联台词也要绑上音色");
+	assert.match(lastPrompt["1"].inputs.text, /<Audio 1>/, "提示词里要声明 <Audio 1>");
+	assert.match(lastPrompt["1"].inputs.text, /<d>\[Chinese\]我渴了。/, "台词要内联在 detailed_description");
+});
+
 await test("成片导出仍然可用", async () => {
 	const detail = await service.getProject(project.id);
 	const asset = detail.assets[0];
