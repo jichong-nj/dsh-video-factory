@@ -609,6 +609,7 @@ function echoTranslate({ breakFirst = false } = {}) {
 			const dialogue = [...src.matchAll(/<d>[\s\S]*?<\/d>/g)].map((m) => m[0]);
 			const markers = [...new Set([...src.matchAll(/<(?:Subject|Picture|Audio|Video) \d+>/g)].map((m) => m[0]))];
 			const sids = [...new Set([...src.matchAll(/\(S\d+\)/g)].map((m) => m[0]))];
+			const tag = (/^\[[^\]\n]+\]$/m.exec(src) ?? [""])[0];
 			let out = [
 				"subject_definitions:",
 				...markers.map((m) => `${m} English definition.`),
@@ -617,6 +618,7 @@ function echoTranslate({ breakFirst = false } = {}) {
 				"retention_analysis:",
 				...markers.map((m) => `${m} (appears in [Shot 1]): fully_preserved - english.`),
 				"detailed_description:",
+				...(tag ? [tag] : []),
 				`English body ${sids.join(" ")} ${dialogue.join(" ")}`,
 				"overall_soundscape:",
 				"Only ambience.",
@@ -662,6 +664,21 @@ await test("translateShot 落盘英文定稿,中文原文不动", async () => {
 	// 中文再改 → 英文定稿过期
 	await svc.upsertShot(p.id, { id: shotId, prompt: { ...shot.prompt, positive: "小狮子在草地上低头。" } });
 	assert.equal(svc.checkShot(p.id, shotId).translation.stale, true);
+});
+
+await test("重新翻译时景别/运镜跟着字段走,标签由词表生成", async () => {
+	const svc = new VideoService({ root, git: false, llm: echoTranslate(), defaultModel: () => ({ provider: "p", model: "m" }), logger: { warn() {} } });
+	const { project: p, shotId } = await makeTranslateProject(svc);
+	await svc.upsertShot(p.id, { id: shotId, shot: { size: "中景", move: "缓慢推近", duration: 5 } });
+	const first = await svc.translateShot(p.id, shotId, {});
+	assert.match(first.positiveEn, /\[Medium Shot \+ Slow Dolly In\]/, "第一次翻译要带标签");
+	assert.equal(svc.checkShot(p.id, shotId).translation.stale, false);
+	// 改了景别/运镜:英文定稿应过期,重译后标签跟着换
+	await svc.upsertShot(p.id, { id: shotId, shot: { size: "远景", move: "低机位缓慢横移跟随", duration: 5 } });
+	assert.equal(svc.checkShot(p.id, shotId).translation.stale, true, "字段变了英文定稿要过期");
+	const second = await svc.translateShot(p.id, shotId, {});
+	assert.match(second.positiveEn, /\[Long Shot \+ Low Angle \+ Slow Truck \+ Tracking\]/, "重译要用新字段");
+	assert.ok(!/Medium Shot/.test(second.positiveEn), "旧标签不能残留");
 });
 
 await test("translateShot 校验不过会重试一次,仍不过则报错且不落盘", async () => {
