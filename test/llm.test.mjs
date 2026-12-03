@@ -365,6 +365,15 @@ await test("镜头标签提到 detailed_description 第一行(音色定义不抢
 	assert.equal(hoistCameraTag(plain), plain);
 });
 
+await test("项目风格写在 [Shot 1] 之前", async () => {
+	const { wrapOfficialSections } = await import("../lib/service.mjs");
+	const withStyle = wrapOfficialSections("森林里有一片蘑菇。", [], [], [], { style: "柔和的三维动画电影质感。" });
+	const detail = withStyle.split("detailed_description:")[1];
+	assert.match(detail, /^\n柔和的三维动画电影质感。\n\[Shot 1\] /, "风格句要排在 [Shot 1] 前面");
+	const without = wrapOfficialSections("森林里有一片蘑菇。", [], [], [], {});
+	assert.match(without.split("detailed_description:")[1], /^\n\[Shot 1\] /, "没风格就直接开场");
+});
+
 await test("镜头语言写进正文,开场用 [Shot 1] 标记", async () => {
 	const { wrapOfficialSections } = await import("../lib/service.mjs");
 	// 正文已经有镜头语言 → 不重复补,只在 detailed_description 开头加 [Shot 1]
