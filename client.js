@@ -91,6 +91,9 @@ window.__ModuleLoader__.load({
 			renderDraftHint: "0.2MP · 最快,先看构图", renderFinalHint: "0.4MP · 正片用", renderHighHint: "0.6MP · 本机上限",
 			dialogueInlineHint: "台词直接写在上面的提示词里,例如「@小白-说:再玩一会儿嘛。」", sizeMoveDuration: "景别 / 运镜 / 时长(秒)", cameraTagHint: "景别+运镜会自动生成这个镜头标签,放进提示词",
 			saveBeforeTranslate: "有改动,先保存再翻译", enReadonlyHint: "只读,重新翻译才更新", autoTag: "自动生成",
+			requestBtn: "调用请求", requestTitle: "调用请求", requestHint: "看这一版提交给 ComfyUI 的请求体",
+			requestPrompt: "最终提示词", requestInputs: "参考输入", requestGraph: "ComfyUI API 图",
+			requestUnavailable: "这一版没有保存请求体(旧版本)",
 			enEditableHint: "英文可以直接手改,点保存方案才生效",
 			editing: "编辑中", editHint: "编辑提示词、剧情摘要、景别与时长", versions: "历史版本", pickThenConfirm: "点缩略图预览,点右下角圆圈选中,再点确定", confirm: "确定", versionPick: "选择一个版本播放", setDefault: "设为默认", isDefault: "默认",
 			playVersion: "播放", lockHint: "锁定后禁止编辑与重渲,需先解锁", lockedBadge: "已锁定", lockNow: "锁定此镜", unlockNow: "解锁", batchWorking: "正在按顺序制作", batchStarting: "提交中…",
@@ -158,6 +161,9 @@ window.__ModuleLoader__.load({
 			renderDraftHint: "0.2MP · fastest, check framing", renderFinalHint: "0.4MP · for the film", renderHighHint: "0.6MP · machine limit",
 			dialogueInlineHint: "Dialogue goes inline in the prompt above, e.g. \"@Xiaobai-说:再玩一会儿嘛。\"", sizeMoveDuration: "Shot size / camera move / duration (s)", cameraTagHint: "Shot size and camera move become this camera tag inside the prompt",
 			saveBeforeTranslate: "Changed — save first, then translate", enReadonlyHint: "Read-only; re-translate to update", autoTag: "auto",
+			requestBtn: "Request", requestTitle: "ComfyUI request", requestHint: "Show what this version submitted to ComfyUI",
+			requestPrompt: "Final prompt", requestInputs: "Reference inputs", requestGraph: "ComfyUI API graph",
+			requestUnavailable: "No request body saved for this version (older render)",
 			enEditableHint: "The English can be edited by hand; nothing is saved until you save the plan",
 			editing: "Editing", editHint: "Edit the prompt, beat, shot size and duration", versions: "Versions", pickThenConfirm: "Tap a tile to preview, tap the circle to select, then confirm", confirm: "Confirm", versionPick: "Pick a version to play", setDefault: "Set default", isDefault: "default",
 			playVersion: "Play", lockHint: "Locked shots cannot be edited or re-rendered until unlocked", lockedBadge: "Locked", lockNow: "Lock", unlockNow: "Unlock", batchWorking: "Rendering in order", batchStarting: "Submitting…",
@@ -367,6 +373,11 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 .vf-prompt{font-size:var(--dsw-font-xxs-12-font-size,11px);color:var(--dsw-alias-label-tertiary,#888);line-height:1.4;max-height:56px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;}
 .vf-prompt.en{color:var(--dsw-alias-label-secondary,#666);}
 .vf-en-input{width:100%;font:inherit;font-size:12px;line-height:1.6;padding:8px 10px;border-radius:var(--dsw-radius-sm,6px);border:1px solid var(--dsw-alias-border-l3,#ddd);background:var(--dsw-specific-input-major,transparent);color:inherit;resize:vertical;}
+.vf-req-label{font-size:11px;color:var(--dsw-alias-label-secondary,#555);margin:8px 0 4px;}
+.vf-req{max-height:220px;overflow:auto;margin:0;padding:8px 10px;border-radius:var(--dsw-radius-sm,6px);background:var(--dsw-alias-bg-layer-2,#fafafa);border:1px solid var(--dsw-alias-border-l2,#e6e6e6);font-family:ui-monospace,monospace;font-size:11px;line-height:1.55;white-space:pre-wrap;word-break:break-word;}
+.vf-req-meta{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0;}
+.vf-req-inputs{margin:0;padding-left:18px;font-size:11px;color:var(--dsw-alias-label-secondary,#555);line-height:1.7;}
+.vf-req-details{margin-top:8px;}
 .vf-camtag{font-size:11px;font-family:ui-monospace,monospace;color:var(--dsw-alias-label-secondary,#555);margin-bottom:3px;}
 .vf-prompt-tag{font-size:10px;letter-spacing:.06em;color:var(--dsw-alias-label-tertiary,#888);margin-bottom:2px;}
 .vf-prompt-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start;}
@@ -1178,6 +1189,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			const [playing, setPlaying] = useState(null); // 临时播放某个历史版本(不改默认)
 			const [picked, setPicked] = useState(null); // 网格里勾选的版本
 			const [previewing, setPreviewing] = useState(null); // 网格里点开预览的版本
+			const [request, setRequest] = useState(null); // 某一版的最终调用请求
 			const { shot } = item;
 			const locked = shot.locked === true;
 			const versions = item.versions ?? [];
@@ -1548,6 +1560,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 						),
 
 				!draft && trimOpen ? h(TrimRow, { item, onTrim, disabled: busy }) : null,
+				request ? h(RequestDialog, { request, onClose: () => setRequest(null) }) : null,
 				versionOpen
 					? h(
 							"div",
@@ -1612,6 +1625,25 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 												{ className: "vf-chip res solid" },
 												resLabel(versions.find((v) => v.renderId === previewing)?.width, versions.find((v) => v.renderId === previewing)?.height),
 											),
+											h(
+												"button",
+												{
+													className: "vf-btn",
+													type: "button",
+													title: t("requestHint"),
+													onClick: async () => {
+														const res = await fetch(`${API}/cmd`, {
+															method: "POST",
+															headers: { "content-type": "application/json" },
+															body: JSON.stringify({ cmd: "render.request", args: { renderId: previewing } }),
+														})
+															.then((r) => r.json())
+															.catch(() => null);
+														setRequest(res?.ok ? res.data : { available: false, reason: res?.message ?? t("requestUnavailable") });
+													},
+												},
+												t("requestBtn"),
+											),
 										)
 									: null,
 								h(
@@ -1637,6 +1669,58 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 							),
 						)
 					: null,
+				),
+			);
+		}
+
+		/** 某一版渲染的最终 ComfyUI 调用请求。 */
+		function RequestDialog({ request, onClose }) {
+			const ready = request?.available === true;
+			return h(
+				"div",
+				{ className: "vf-mask", role: "dialog", "aria-modal": "true" },
+				h(
+					"div",
+					{ className: "vf-modal" },
+					h("div", { className: "vf-modal-title" }, `${request?.renderId ?? ""} · ${t("requestTitle")}`),
+					request?.shotLabel ? h("div", { className: "vf-hint" }, `${request.shotId ?? ""} ${request.shotLabel}`) : null,
+					ready
+						? h(React.Fragment, null,
+								h(
+									"div",
+									{ className: "vf-req-meta" },
+									h("span", { className: "vf-hint" }, `seed ${request.seed ?? "—"}`),
+									request.recipe?.id ? h("span", { className: "vf-hint" }, `recipe ${request.recipe.id}`) : null,
+									request.params?.width ? h("span", { className: "vf-hint" }, `${request.params.width}×${request.params.height}`) : null,
+									request.params?.frames ? h("span", { className: "vf-hint" }, `${request.params.frames} 帧` ) : null,
+									request.at ? h("span", { className: "vf-hint" }, String(request.at).replace("T", " ").slice(0, 19)) : null,
+								),
+								h("div", { className: "vf-req-label" }, t("requestPrompt")),
+								h("pre", { className: "vf-req" }, request.prompt || ""),
+								Object.keys(request.inputs ?? {}).length > 0
+									? h(React.Fragment, null,
+											h("div", { className: "vf-req-label" }, t("requestInputs")),
+											h(
+												"ul",
+												{ className: "vf-req-inputs" },
+												Object.entries(request.inputs).map(([key, value]) => h("li", { key }, `${key} → ${value}`)),
+											),
+										)
+									: null,
+								h(
+									"details",
+									{ className: "vf-req-details" },
+									h("summary", null, t("requestGraph")),
+									h("pre", { className: "vf-req", style: { maxHeight: "360px" } }, JSON.stringify(request.graph ?? {}, null, 2)),
+								),
+							)
+						: h("div", { className: "vf-hint" }, request?.reason ?? t("requestUnavailable")),
+					h(
+						"div",
+						{ className: "vf-row" },
+						h("span", { className: "vf-spacer" }),
+						h("button", { className: "vf-btn", type: "button", onClick: onClose }, t("close")),
+					),
 				),
 			);
 		}
@@ -2976,6 +3060,6 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			ctx.slots.inject("main", () => ctx.slots.register({ name: "main", key: "video-factory", locale: NS }, View));
 		}
 
-		return { name: "video-factory", inject, apply, __test: { api, fileUrl, thumbUrl, aspectOf, ZH, EN, ShotCard, BatchBar, BatchDialog, InjectDialog, installSidebarRecentVideos, View } };
+		return { name: "video-factory", inject, apply, __test: { api, fileUrl, thumbUrl, aspectOf, ZH, EN, ShotCard, BatchBar, BatchDialog, InjectDialog, RequestDialog, installSidebarRecentVideos, View } };
 	},
 });

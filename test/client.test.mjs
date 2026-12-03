@@ -282,6 +282,32 @@ test("分镜卡片能真正渲染出来(防运行时白屏)", () => {
 	assert.match(editTree, /"保存"|"保存方案"/, "编辑态有保存按钮");
 });
 
+test("版本弹窗能查看该版的调用请求", () => {
+	const { RequestDialog } = plugin.__test;
+	assert.equal(typeof RequestDialog, "function");
+	const request = {
+		renderId: "r-abc12345",
+		shotId: "s0001",
+		shotLabel: "镜头1",
+		available: true,
+		seed: 123,
+		recipe: { id: "h3_r2v9a" },
+		params: { width: 608, height: 352, frames: 124 },
+		at: "2026-12-03T10:00:00.000Z",
+		prompt: "subject_definitions:\n<Subject 1> is Sisi.",
+		inputs: { ref1: "assets/cast/c-lirrvy/a0001.png", audio1: "assets/cast/c-lirrvy/voice.wav" },
+		graph: { 138: { class_type: "PrimitiveStringMultiline", inputs: {} } },
+	};
+	const tree = JSON.stringify(RequestDialog({ request, onClose() {} }));
+	assert.match(tree, /r-abc12345/);
+	assert.match(tree, /subject_definitions/, "要能看到最终提示词");
+	assert.match(tree, /ref1 → assets\/cast\/c-lirrvy\/a0001\.png/, "要能看到参考输入映射");
+	assert.match(tree, /PrimitiveStringMultiline/, "要能看到完整 API 图");
+	// 旧版本没有请求体:给出说明而不是空白
+	const old = JSON.stringify(RequestDialog({ request: { renderId: "r-old", available: false, reason: "这一版没有保存请求体(旧版本)" }, onClose() {} }));
+	assert.match(old, /没有保存请求体/);
+});
+
 test("预览右上角显示分辨率", () => {
 	const { ShotCard } = plugin.__test;
 	const props = {

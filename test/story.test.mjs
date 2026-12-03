@@ -959,6 +959,33 @@ await test("台词内联进提示词时,音色同样会绑上(<Audio N> + 上传
 	assert.match(lastPrompt["1"].inputs.text, /<d>\[Chinese\]我渴了。/, "台词要内联在 detailed_description");
 });
 
+await test("每一版都保存最终调用请求,事后能查提示词与 API 图", async () => {
+	const svc = new VideoService({ root, comfyUrl: baseUrl, git: false, pollIntervalMs: 10, logger: { info() {}, warn() {} } });
+	const p = await svc.createProject({ name: "请求体", aspect: "9:16", resolution: "720x1280" });
+	await svc.writeScript(p.id, { text: "## 一\n甲。" });
+	const shots = await svc.applyStoryboard(p.id, [{ label: "一", beat: "甲", prompt: { positive: "第一个画面,足够长。" } }]);
+	await svc.saveRecipe(
+		{ id: "t2v", kind: "t2v", workflowSource: workflow, needs: ["prompt"], params: { prompt: "1.inputs.text" } },
+		{ projectId: p.id },
+	);
+	const started = await svc.render(p.id, { shotId: shots.ids[0], seed: 4242 });
+	await svc.waitRender(started.renderId, 15000);
+	const request = svc.getRenderRequest(started.renderId);
+	assert.equal(request.available, true);
+	assert.equal(request.renderId, started.renderId);
+	assert.equal(request.seed, 4242);
+	assert.match(request.prompt, /第一个画面/, "要存下最终提交的提示词");
+	assert.ok(request.graph && Object.keys(request.graph).length > 0, "要存下完整 API 图");
+	assert.match(request.graph["1"].inputs.text, /第一个画面/, "图里的提示词节点要和提交一致");
+	const file = path.join(svc.store.resolveProject(p.id).dir, "renders", shots.ids[0], `${started.renderId}.request.json`);
+	assert.ok(fs.existsSync(file), "请求体要落盘");
+	// 旧版本(没有请求文件):明确返回不可用,而不是报错
+	fs.rmSync(file);
+	const old = svc.getRenderRequest(started.renderId);
+	assert.equal(old.available, false);
+	assert.match(String(old.reason), /旧版本/);
+});
+
 await test("成片导出仍然可用", async () => {
 	const detail = await service.getProject(project.id);
 	const asset = detail.assets[0];
