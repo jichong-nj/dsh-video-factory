@@ -21,7 +21,7 @@ import {
 	normalizeShots,
 	verifyTranslation,
 } from "../lib/llm.mjs";
-import { VideoService, appendSceneClauses, checkDialogueSource, checkPrompt, expandMentions, normalizeDialogueLines, toHumanDialogue } from "../lib/service.mjs";
+import { VideoService, appendSceneClauses, checkDialogueSource, checkPrompt, expandMentions, injectionText, normalizeDialogueLines, toHumanDialogue } from "../lib/service.mjs";
 import { cameraTag, hoistCameraTag } from "../lib/camera.mjs";
 import { hasCharacterRefs } from "../lib/llm.mjs";
 
@@ -536,6 +536,21 @@ await test("镜头标签放在 detailed_description 最前面,不是中文从句
 	const text = appendSceneClauses("跟拍镜头,@思思 迈步向前。", { shot: { size: "中景", move: "缓慢横移跟拍" }, prompt: { positive: "x" }, cast: [] }, [], []);
 	assert.match(text, /^\[Medium Shot \+ Slow Truck \+ Tracking\]\nCUT 1/, "标签在最前,CUT 紧随");
 	assert.ok(!/景别:|运镜:/.test(text), "不再写中文景别/运镜从句");
+});
+
+await test("项目注入跟着提示词语言走:英文配 Avoid:,中文配 避免:", async () => {
+	const inject = { positive: "", negative: "text, subtitles, watermark" };
+	assert.equal(injectionText({ inject, english: true }).append, "Avoid: text, subtitles, watermark");
+	assert.equal(injectionText({ inject, english: false }).append, "避免:text, subtitles, watermark");
+	// 有正向注入时两行都留
+	const both = injectionText({ inject: { positive: "clean frame", negative: "no logo" }, english: true });
+	assert.equal(both.append, "clean frame\nAvoid: no logo");
+	// 工作流自带负面输入:不拼句子,直接写负面
+	const wired = injectionText({ inject, english: true, hasNegativeInput: true });
+	assert.equal(wired.append, "");
+	assert.equal(wired.negative, "text, subtitles, watermark");
+	// 什么都没配
+	assert.deepEqual(injectionText({ inject: {} }), { append: "", negative: "" });
 });
 
 await test("台词格式体检:提到台词却没有台词行要报错", async () => {
