@@ -21,7 +21,7 @@ import {
 	normalizeShots,
 	verifyTranslation,
 } from "../lib/llm.mjs";
-import { VideoService, appendSceneClauses, checkPrompt, expandMentions, normalizeDialogueLines } from "../lib/service.mjs";
+import { VideoService, appendSceneClauses, checkDialogueSource, checkPrompt, expandMentions, normalizeDialogueLines, toHumanDialogue } from "../lib/service.mjs";
 import { cameraTag, hoistCameraTag } from "../lib/camera.mjs";
 import { hasCharacterRefs } from "../lib/llm.mjs";
 
@@ -536,6 +536,30 @@ await test("镜头标签放在 detailed_description 最前面,不是中文从句
 	const text = appendSceneClauses("跟拍镜头,@思思 迈步向前。", { shot: { size: "中景", move: "缓慢横移跟拍" }, prompt: { positive: "x" }, cast: [] }, [], []);
 	assert.match(text, /^\[Medium Shot \+ Slow Truck \+ Tracking\]\nCUT 1/, "标签在最前,CUT 紧随");
 	assert.ok(!/景别:|运镜:/.test(text), "不再写中文景别/运镜从句");
+});
+
+await test("台词格式体检:提到台词却没有台词行要报错", async () => {
+	assert.deepEqual(checkDialogueSource("@小白-说:再玩一会儿嘛。"), [], "标准写法不报问题");
+	// 昨晚的真实事故:正文说"有两句台词",但没有任何台词行
+	const missing = checkDialogueSource("全景。本镜的两句台词必须用普通话(中文)说出,不要英文。");
+	assert.ok(missing.some((item) => item.code === "dialogue-missing" && item.level === "error"), JSON.stringify(missing));
+	// 渲染态标记不该存在提示词里
+	const marked = checkDialogueSource("大象 (S3) 说:<d>[Chinese]你好。</d>");
+	assert.ok(marked.some((item) => item.code === "stored-markup"));
+	assert.ok(marked.some((item) => item.code === "dialogue-format"));
+	// 明说"无对白"的空镜不该误报
+	assert.deepEqual(checkDialogueSource("空镜,无对白。"), []);
+});
+
+await test("渲染态台词能改回「@角色-说:台词」", async () => {
+	assert.equal(toHumanDialogue("大象 (S3) 说:<d>[Chinese]思思,你善良。</d>"), "@大象-说:思思,你善良。");
+	assert.equal(
+		toHumanDialogue("<Picture 1> (S1) 说:<d>[Chinese]你好。</d>"),
+		"<Picture 1> (S1) 说:<d>[Chinese]你好。</d>",
+		"认不出名字就原样留着,交给人处理",
+	);
+	// 已经是人话的原样返回
+	assert.equal(toHumanDialogue("@小白-说:走吧。"), "@小白-说:走吧。");
 });
 
 await test("内联台词自愈:叠层 <d> 剥一层、旧 S 编号按本镜顺序重排", async () => {
