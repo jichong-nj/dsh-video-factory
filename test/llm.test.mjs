@@ -654,6 +654,16 @@ await test("有台词时 soundscape 不再写「无对白」", async () => {
 	assert.match(two, /两句之间/, "两句才说「两句之间」");
 });
 
+await test("verifyTranslation:台词的动作被吞掉要报错", async () => {
+	const src = "detailed_description:\n<Subject 2> 耳朵一竖 (S1) 说:<d>[Chinese]再玩一会儿嘛。</d>";
+	const good = "detailed_description:\n<Subject 2> (S1) says, ears pricked up: <d>[Chinese]再玩一会儿嘛。</d>";
+	const bad = "detailed_description:\n<Subject 2> (S1) says: <d>[Chinese]再玩一会儿嘛。</d>";
+	assert.equal(verifyTranslation(src, good).ok, true);
+	const verdict = verifyTranslation(src, bad);
+	assert.equal(verdict.ok, false);
+	assert.ok(verdict.issues.some((item) => item.code === "action-lost"), JSON.stringify(verdict.issues));
+});
+
 await test("verifyTranslation:镜头标签必须原样保留", async () => {
 	const src = "[Medium Shot + Slow Dolly In]\n" + ZH_FINAL;
 	const ok = verifyTranslation(src, "[Medium Shot + Slow Dolly In]\n" + EN_FINAL, { mustKeep: ["[Medium Shot + Slow Dolly In]"] });
