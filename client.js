@@ -319,9 +319,15 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 .vf-preview{position:relative;}
 .vf-chip.res{margin-left:auto;background:#000000b8;}
 .vf-chip.res.solid{margin-left:0;position:absolute;top:6px;right:6px;background:#000000c8;}
-.vf-vwrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:12px;align-items:start;}
-@media (max-width:900px){.vf-vwrap{grid-template-columns:1fr;}}
+.vf-vwrap{position:relative;display:block;}
 .vf-vplayer{position:relative;min-width:0;}
+/* 版本弹窗要比通用 modal 宽:用双类提高优先级,不然被后面的 .vf-modal 覆盖 */
+.vf-modal.vf-vmodal{width:min(1180px,calc(100vw - 48px));display:grid;grid-template-columns:minmax(0,1fr);gap:12px;max-height:88vh;overflow:auto;}
+.vf-modal.vf-vmodal[data-side="1"]{grid-template-columns:minmax(0,1fr) 380px;}
+@media (max-width:1000px){.vf-modal.vf-vmodal[data-side="1"]{grid-template-columns:minmax(0,1fr);}}
+.vf-vmain{display:flex;flex-direction:column;gap:10px;min-width:0;}
+.vf-vside{min-width:0;}
+.vf-vside .vf-request{max-height:none;height:100%;}
 .vf-blist{display:flex;flex-direction:column;gap:1px;flex:1;min-height:0;overflow:auto;padding:8px 12px;}
 .vf-brow-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;}
 .vf-modal.batch{width:min(560px,calc(100vw - 48px));max-height:78vh;padding:0;gap:0;overflow:hidden;}
@@ -1594,7 +1600,10 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 							{ className: "vf-mask", role: "dialog", "aria-modal": "true" },
 							h(
 								"div",
-								{ className: "vf-modal" },
+								{ className: "vf-modal vf-vmodal", "data-side": previewing ? "1" : "0" },
+								h(
+									"div",
+									{ className: "vf-vmain" },
 								h("div", { className: "vf-modal-title" }, `${shot.id} · ${t("versions")}(${versions.length})`),
 								h("div", { className: "vf-hint" }, t("versionPick")),
 								h(
@@ -1656,7 +1665,6 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 													resLabel(versions.find((v) => v.renderId === previewing)?.width, versions.find((v) => v.renderId === previewing)?.height),
 												),
 											),
-											h(RequestPanel, { request }),
 										)
 									: null,
 								h(
@@ -1679,6 +1687,8 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 									),
 									h("button", { className: "vf-btn", type: "button", onClick: () => setVersionOpen(false) }, t("cancel")),
 								),								h("div", { className: "vf-row" }, h("button", { className: "vf-btn", type: "button", onClick: () => setVersionOpen(false) }, t("close"))),
+								),
+								previewing ? h("div", { className: "vf-vside" }, h(RequestPanel, { request })) : null,
 							),
 						)
 					: null,
