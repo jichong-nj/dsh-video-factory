@@ -91,7 +91,7 @@ window.__ModuleLoader__.load({
 			renderDraftHint: "0.2MP · 最快,先看构图", renderFinalHint: "0.4MP · 正片用", renderHighHint: "0.6MP · 本机上限",
 			dialogueInlineHint: "台词直接写在上面的提示词里,例如「@小白-说:再玩一会儿嘛。」", sizeMoveDuration: "景别 / 运镜 / 时长(秒)", cameraTagHint: "景别+运镜会自动生成这个镜头标签,放进提示词",
 			saveBeforeTranslate: "有改动,先保存再翻译", enReadonlyHint: "只读,重新翻译才更新", autoTag: "自动生成",
-			requestBtn: "调用请求", requestTitle: "调用请求", requestHint: "看这一版提交给 ComfyUI 的请求体",
+			requestTitle: "调用请求",
 			requestPrompt: "最终提示词", requestInputs: "参考输入", requestGraph: "ComfyUI API 图",
 			requestUnavailable: "这一版没有保存请求体(旧版本)",
 			enEditableHint: "英文可以直接手改,点保存方案才生效",
@@ -161,7 +161,7 @@ window.__ModuleLoader__.load({
 			renderDraftHint: "0.2MP · fastest, check framing", renderFinalHint: "0.4MP · for the film", renderHighHint: "0.6MP · machine limit",
 			dialogueInlineHint: "Dialogue goes inline in the prompt above, e.g. \"@Xiaobai-说:再玩一会儿嘛。\"", sizeMoveDuration: "Shot size / camera move / duration (s)", cameraTagHint: "Shot size and camera move become this camera tag inside the prompt",
 			saveBeforeTranslate: "Changed — save first, then translate", enReadonlyHint: "Read-only; re-translate to update", autoTag: "auto",
-			requestBtn: "Request", requestTitle: "ComfyUI request", requestHint: "Show what this version submitted to ComfyUI",
+			requestTitle: "ComfyUI request",
 			requestPrompt: "Final prompt", requestInputs: "Reference inputs", requestGraph: "ComfyUI API graph",
 			requestUnavailable: "No request body saved for this version (older render)",
 			enEditableHint: "The English can be edited by hand; nothing is saved until you save the plan",
@@ -319,7 +319,9 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 .vf-preview{position:relative;}
 .vf-chip.res{margin-left:auto;background:#000000b8;}
 .vf-chip.res.solid{margin-left:0;position:absolute;top:6px;right:6px;background:#000000c8;}
-.vf-vwrap{position:relative;display:block;}
+.vf-vwrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:12px;align-items:start;}
+@media (max-width:900px){.vf-vwrap{grid-template-columns:1fr;}}
+.vf-vplayer{position:relative;min-width:0;}
 .vf-blist{display:flex;flex-direction:column;gap:1px;flex:1;min-height:0;overflow:auto;padding:8px 12px;}
 .vf-brow-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;}
 .vf-modal.batch{width:min(560px,calc(100vw - 48px));max-height:78vh;padding:0;gap:0;overflow:hidden;}
@@ -373,6 +375,8 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 .vf-prompt{font-size:var(--dsw-font-xxs-12-font-size,11px);color:var(--dsw-alias-label-tertiary,#888);line-height:1.4;max-height:56px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;}
 .vf-prompt.en{color:var(--dsw-alias-label-secondary,#666);}
 .vf-en-input{width:100%;font:inherit;font-size:12px;line-height:1.6;padding:8px 10px;border-radius:var(--dsw-radius-sm,6px);border:1px solid var(--dsw-alias-border-l3,#ddd);background:var(--dsw-specific-input-major,transparent);color:inherit;resize:vertical;}
+.vf-request{border:1px solid var(--dsw-alias-border-l2,#e6e6e6);border-radius:var(--dsw-radius-md,8px);background:var(--dsw-alias-bg-layer-2,#fafafa);padding:10px;max-height:40vh;overflow:auto;min-width:0;}
+.vf-request-title{font-size:11px;font-weight:600;color:var(--dsw-alias-label-secondary,#555);margin-bottom:4px;}
 .vf-req-label{font-size:11px;color:var(--dsw-alias-label-secondary,#555);margin:8px 0 4px;}
 .vf-req{max-height:220px;overflow:auto;margin:0;padding:8px 10px;border-radius:var(--dsw-radius-sm,6px);background:var(--dsw-alias-bg-layer-2,#fafafa);border:1px solid var(--dsw-alias-border-l2,#e6e6e6);font-family:ui-monospace,monospace;font-size:11px;line-height:1.55;white-space:pre-wrap;word-break:break-word;}
 .vf-req-meta{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0;}
@@ -1190,6 +1194,30 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			const [picked, setPicked] = useState(null); // 网格里勾选的版本
 			const [previewing, setPreviewing] = useState(null); // 网格里点开预览的版本
 			const [request, setRequest] = useState(null); // 某一版的最终调用请求
+			// 点开某一版就把它当时的调用请求拉过来,直接显示在预览右侧
+			useEffect(() => {
+				if (!previewing) {
+					setRequest(null);
+					return undefined;
+				}
+				let alive = true;
+				fetch(`${API}/cmd`, {
+					method: "POST",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify({ cmd: "render.request", args: { renderId: previewing } }),
+				})
+					.then((res) => res.json())
+					.then((res) => {
+						if (!alive) return;
+						setRequest(res?.ok ? res.data : { available: false, reason: res?.message ?? t("requestUnavailable") });
+					})
+					.catch(() => {
+						if (alive) setRequest({ available: false, reason: t("requestUnavailable") });
+					});
+				return () => {
+					alive = false;
+				};
+			}, [previewing]);
 			const { shot } = item;
 			const locked = shot.locked === true;
 			const versions = item.versions ?? [];
@@ -1560,7 +1588,6 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 						),
 
 				!draft && trimOpen ? h(TrimRow, { item, onTrim, disabled: busy }) : null,
-				request ? h(RequestDialog, { request, onClose: () => setRequest(null) }) : null,
 				versionOpen
 					? h(
 							"div",
@@ -1614,36 +1641,22 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 									? h(
 											"div",
 											{ className: "vf-vwrap" },
-											h("video", {
-												className: "vf-vpreview",
-												src: fileUrl(project.id, versions.find((v) => v.renderId === previewing)?.file ?? ""),
-												controls: true,
-												autoPlay: true,
-											}),
 											h(
-												"span",
-												{ className: "vf-chip res solid" },
-												resLabel(versions.find((v) => v.renderId === previewing)?.width, versions.find((v) => v.renderId === previewing)?.height),
+												"div",
+												{ className: "vf-vplayer" },
+												h("video", {
+													className: "vf-vpreview",
+													src: fileUrl(project.id, versions.find((v) => v.renderId === previewing)?.file ?? ""),
+													controls: true,
+													autoPlay: true,
+												}),
+												h(
+													"span",
+													{ className: "vf-chip res solid" },
+													resLabel(versions.find((v) => v.renderId === previewing)?.width, versions.find((v) => v.renderId === previewing)?.height),
+												),
 											),
-											h(
-												"button",
-												{
-													className: "vf-btn",
-													type: "button",
-													title: t("requestHint"),
-													onClick: async () => {
-														const res = await fetch(`${API}/cmd`, {
-															method: "POST",
-															headers: { "content-type": "application/json" },
-															body: JSON.stringify({ cmd: "render.request", args: { renderId: previewing } }),
-														})
-															.then((r) => r.json())
-															.catch(() => null);
-														setRequest(res?.ok ? res.data : { available: false, reason: res?.message ?? t("requestUnavailable") });
-													},
-												},
-												t("requestBtn"),
-											),
+											h(RequestPanel, { request }),
 										)
 									: null,
 								h(
@@ -1673,55 +1686,43 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			);
 		}
 
-		/** 某一版渲染的最终 ComfyUI 调用请求。 */
-		function RequestDialog({ request, onClose }) {
+		/** 某一版渲染的最终 ComfyUI 调用请求(直接抽在预览右侧)。 */
+		function RequestPanel({ request }) {
 			const ready = request?.available === true;
 			return h(
 				"div",
-				{ className: "vf-mask", role: "dialog", "aria-modal": "true" },
-				h(
-					"div",
-					{ className: "vf-modal" },
-					h("div", { className: "vf-modal-title" }, `${request?.renderId ?? ""} · ${t("requestTitle")}`),
-					request?.shotLabel ? h("div", { className: "vf-hint" }, `${request.shotId ?? ""} ${request.shotLabel}`) : null,
-					ready
-						? h(React.Fragment, null,
-								h(
-									"div",
-									{ className: "vf-req-meta" },
-									h("span", { className: "vf-hint" }, `seed ${request.seed ?? "—"}`),
-									request.recipe?.id ? h("span", { className: "vf-hint" }, `recipe ${request.recipe.id}`) : null,
-									request.params?.width ? h("span", { className: "vf-hint" }, `${request.params.width}×${request.params.height}`) : null,
-									request.params?.frames ? h("span", { className: "vf-hint" }, `${request.params.frames} 帧` ) : null,
-									request.at ? h("span", { className: "vf-hint" }, String(request.at).replace("T", " ").slice(0, 19)) : null,
-								),
-								h("div", { className: "vf-req-label" }, t("requestPrompt")),
-								h("pre", { className: "vf-req" }, request.prompt || ""),
-								Object.keys(request.inputs ?? {}).length > 0
-									? h(React.Fragment, null,
-											h("div", { className: "vf-req-label" }, t("requestInputs")),
-											h(
-												"ul",
-												{ className: "vf-req-inputs" },
-												Object.entries(request.inputs).map(([key, value]) => h("li", { key }, `${key} → ${value}`)),
-											),
-										)
-									: null,
-								h(
-									"details",
-									{ className: "vf-req-details" },
-									h("summary", null, t("requestGraph")),
-									h("pre", { className: "vf-req", style: { maxHeight: "360px" } }, JSON.stringify(request.graph ?? {}, null, 2)),
-								),
-							)
-						: h("div", { className: "vf-hint" }, request?.reason ?? t("requestUnavailable")),
-					h(
-						"div",
-						{ className: "vf-row" },
-						h("span", { className: "vf-spacer" }),
-						h("button", { className: "vf-btn", type: "button", onClick: onClose }, t("close")),
-					),
-				),
+				{ className: "vf-request" },
+				h("div", { className: "vf-request-title" }, `${t("requestTitle")} · ${request?.renderId ?? ""}`),
+				ready
+					? h(React.Fragment, null,
+							h(
+								"div",
+								{ className: "vf-req-meta" },
+								h("span", { className: "vf-hint" }, `seed ${request.seed ?? "—"}`),
+								request.recipe?.id ? h("span", { className: "vf-hint" }, request.recipe.id) : null,
+								request.params?.width ? h("span", { className: "vf-hint" }, `${request.params.width}×${request.params.height}`) : null,
+								request.at ? h("span", { className: "vf-hint" }, String(request.at).replace("T", " ").slice(0, 16)) : null,
+							),
+							h("div", { className: "vf-req-label" }, t("requestPrompt")),
+							h("pre", { className: "vf-req" }, request.prompt || ""),
+							Object.keys(request.inputs ?? {}).length > 0
+								? h(React.Fragment, null,
+										h("div", { className: "vf-req-label" }, t("requestInputs")),
+										h(
+											"ul",
+											{ className: "vf-req-inputs" },
+											Object.entries(request.inputs).map(([key, value]) => h("li", { key }, `${key} → ${value}`)),
+										),
+									)
+								: null,
+							h(
+								"details",
+								{ className: "vf-req-details" },
+								h("summary", null, t("requestGraph")),
+								h("pre", { className: "vf-req", style: { maxHeight: "260px" } }, JSON.stringify(request.graph ?? {}, null, 2)),
+							),
+						)
+					: h("div", { className: "vf-hint" }, request?.reason ?? t("requestUnavailable")),
 			);
 		}
 
@@ -3060,6 +3061,6 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			ctx.slots.inject("main", () => ctx.slots.register({ name: "main", key: "video-factory", locale: NS }, View));
 		}
 
-		return { name: "video-factory", inject, apply, __test: { api, fileUrl, thumbUrl, aspectOf, ZH, EN, ShotCard, BatchBar, BatchDialog, InjectDialog, RequestDialog, installSidebarRecentVideos, View } };
+		return { name: "video-factory", inject, apply, __test: { api, fileUrl, thumbUrl, aspectOf, ZH, EN, ShotCard, BatchBar, BatchDialog, InjectDialog, RequestPanel, installSidebarRecentVideos, View } };
 	},
 });

@@ -283,8 +283,8 @@ test("分镜卡片能真正渲染出来(防运行时白屏)", () => {
 });
 
 test("版本弹窗能查看该版的调用请求", () => {
-	const { RequestDialog } = plugin.__test;
-	assert.equal(typeof RequestDialog, "function");
+	const { RequestPanel } = plugin.__test;
+	assert.equal(typeof RequestPanel, "function");
 	const request = {
 		renderId: "r-abc12345",
 		shotId: "s0001",
@@ -298,13 +298,13 @@ test("版本弹窗能查看该版的调用请求", () => {
 		inputs: { ref1: "assets/cast/c-lirrvy/a0001.png", audio1: "assets/cast/c-lirrvy/voice.wav" },
 		graph: { 138: { class_type: "PrimitiveStringMultiline", inputs: {} } },
 	};
-	const tree = JSON.stringify(RequestDialog({ request, onClose() {} }));
+	const tree = JSON.stringify(RequestPanel({ request }));
 	assert.match(tree, /r-abc12345/);
 	assert.match(tree, /subject_definitions/, "要能看到最终提示词");
 	assert.match(tree, /ref1 → assets\/cast\/c-lirrvy\/a0001\.png/, "要能看到参考输入映射");
 	assert.match(tree, /PrimitiveStringMultiline/, "要能看到完整 API 图");
 	// 旧版本没有请求体:给出说明而不是空白
-	const old = JSON.stringify(RequestDialog({ request: { renderId: "r-old", available: false, reason: "这一版没有保存请求体(旧版本)" }, onClose() {} }));
+	const old = JSON.stringify(RequestPanel({ request: { renderId: "r-old", available: false, reason: "这一版没有保存请求体(旧版本)" } }));
 	assert.match(old, /没有保存请求体/);
 });
 
