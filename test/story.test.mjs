@@ -821,7 +821,7 @@ await test("对账:队列里在跑的分镜自动标为渲染中", async () => {
 	assert.equal(svc.store.listRenders(fresh, shots.ids[0]).find((item) => item.render_id === "r-3333eeee").status, "running");
 });
 
-await test("锁定后禁止细化/重渲/改方案/删除,解锁后恢复", async () => {
+await test("锁定后禁止重渲/改方案/删除,解锁后恢复", async () => {
 	const svc = new VideoService({ root, comfyUrl: baseUrl, git: false, pollIntervalMs: 10, logger: { info() {}, warn() {} } });
 	const p = await svc.createProject({ name: "锁定", aspect: "9:16", resolution: "720x1280" });
 	await svc.writeScript(p.id, { text: "## 一\n甲。" });

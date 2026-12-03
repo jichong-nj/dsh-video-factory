@@ -43,38 +43,35 @@ window.__ModuleLoader__.load({
 			workingPlan: "正在用模型拆分镜", workingPlanHint: "模型要读完整个剧本,通常 20–40 秒,请勿离开此页。",
 			workingRevise: "正在改写剧本", workingReviseHint: "模型在读当前剧本并按你的要求重写。",
 			workingSave: "正在保存剧本", workingSaveHint: "写入新版本并提交。",
-			workingRefine: "正在逐镜细化提示词", workingRefineHint: "已细化 {done}/{total}",
-			refine: "细化提示词", refineAgain: "重新细化", refining: "细化中…", needRefine: "先细化提示词再出片", outlineBadge: "待细化",
+			needRefine: "这一镜还没有提示词", outlineBadge: "待写提示词",
 			edit: "编辑", savePlan: "保存方案", mentionHint: "输入 @ 选择角色/场景/道具", quoteWarn: "提示词里有引号台词,会和台词字段冲突", kindCast: "角色", kindLocs: "场景", kindProps: "道具", kindStyle: "风格",
 			dialogue: "台词", speaker: "说话人", lineText: "说什么", addDialogue: "添加台词", removeLine: "删除这句",
 			inject: "全局提示词", injectTitle: "全局提示词注入", injectPositive: "追加到每条提示词(正向)", injectNegative: "不想要的东西(负面)",
 			injectPositiveHint: "例:画面干净,不出现任何文字、字幕、水印、logo。留空则不追加。",
 			injectNegativeHint: "当前工作流没有负面输入时,会以「避免:…」并入正向提示词。", injectSaved: "全局提示词已保存",
-			shotName: "镜头名称", shotNamePlaceholder: "例如 镜头1 房间画画", discard: "放弃", makePlan: "生成方案", regeneratePlan: "重新生成方案",
-			aiSuggestion: "AI 建议", unsaved: "未保存", negative: "避免", size: "景别", move: "运镜",
+			shotName: "镜头名称", shotNamePlaceholder: "例如 镜头1 房间画画", discard: "放弃", unsaved: "未保存", negative: "避免", size: "景别", move: "运镜",
 			characters: "角色与素材", register: "登记", entityName: "角色名(如 思思)", entityId: "实体 id(可选,留空自动生成)",
 			imagePath: "上传图片(可多选,第一张作为基准)", chooseFile: "选择文件", uploading: "上传中…", noFile: "还没选文件", noEntities: "还没有登记任何角色。登记一次,之后所有提到该角色的分镜都会自动带上。",
 			candidates: "{n} 张候选", registered: "已登记 {id}", kindCast: "角色", kindLocs: "场景", kindProps: "道具", kindStyle: "风格",
 			importRecipe: "导入工作流", workflowPath: "API 格式工作流(.json)的完整路径", importHint: "在 ComfyUI 里用「导出(API)」保存一份,再把路径贴进来", imported: "已导入 {id}", importFailed: "导入失败",
 			needFirstFrame: "先给这个镜头设首帧", needRefs: "先给这个镜头选参考图", recipeDefault: "(项目默认)", refImage: "参考图", useDefault: "跟随项目默认", autoFromCast: "(来自角色)",
-			refineDone: "已细化 {n} 镜", refineFailed: "{n} 镜细化失败",
 			elapsed: "已用 {n} 秒", close: "关闭",
 			noModelHint: "当前没有可用模型。可以在对话里让 Agent 用 video_storyboard_split 按场景粗切一版。",
 			saveFailedHint: "保存失败,内容还在编辑器里,可以稍后重试。",
 			modelReady: "模型:{model}", modelNone: "没有可用模型",
 			shooting: "分镜", shot: "分镜", addShot: "新建分镜", emptyShots: "还没有分镜。可以先「一键生成分镜」,或在对话里让我按剧本拆。",
-			beat: "剧情摘要", beatHint: "不进提示词;细化时作为依据,也会用来匹配出场角色", prompt: "提示词", duration: "时长(秒)", recipe: "工作流", firstFrame: "首帧", lastFrame: "尾帧",
+			beat: "剧情摘要", beatHint: "不进提示词;写作时作为依据,也会用来匹配出场角色", prompt: "提示词", duration: "时长(秒)", recipe: "工作流", firstFrame: "首帧", lastFrame: "尾帧",
 			promptZh: "中文提示词", promptEn: "英文定稿", words: "词", translate: "翻译成英文", retranslate: "重新翻译", translating: "翻译中…", notTranslated: "尚未翻译",
 			expand: "展开", collapse: "收起", expandHint: "展开看中英文提示词", collapseHint: "收起,只看标题和操作",
 			translateHint: "把这一镜最终提交的中文提示词整段译成英文:标记与台词逐字保留,台词不翻译。定稿后渲染优先用英文。",
 			enStale: "中文改过了,英文定稿已过期", enSaved: "已生成英文定稿", enFailed: "翻译失败",
-			autoFrame: "自动(场景/角色基准)", preview: "预览", regenerate: "重新生成", remove: "删除",
+			autoFrame: "自动(场景/角色基准)", preview: "预览", remove: "删除",
 			moveUp: "上移", moveDown: "下移", lock: "锁定", unlock: "解锁", trim: "入点/出点", toEnd: "到片尾",
 			frameBack: "退一帧", frameForward: "进一帧", queued: "已提交", cached: "命中缓存", rendering: "生成中", done: "完成", failed: "失败",
 			loadFailed: "加载失败", actionFailed: "操作失败", verified: "素材校验通过", verifyFailed: "有素材缺失",
 			confirmed: "已保存", needPrompt: "还没有提示词", noRecipe: "未指定工作流",
 			notConfigured: "还没有 recipe。先在 ComfyUI 里导出 API 工作流,再用 video_recipe_save 登记。",
-			confirmDelete: "删除这个分镜?已生成的片子会保留。", confirmAgain: "确认删除", duplicate: "复制本镜", insertAfter: "插入新镜", newShotLabel: "新分镜", fullClips: "用完整片段", fullClipsDone: "已改用完整片段,记得重新导出", addShotHint: "在当前分镜后插入一个空镜头", splitHint: "复制本镜后可在两镜里分别细化", added: "已新增分镜",
+			confirmDelete: "删除这个分镜?已生成的片子会保留。", confirmAgain: "确认删除", duplicate: "复制本镜", insertAfter: "插入新镜", newShotLabel: "新分镜", fullClips: "用完整片段", fullClipsDone: "已改用完整片段,记得重新导出", addShotHint: "在当前分镜后插入一个空镜头", splitHint: "复制本镜后在两镜里分别改", added: "已新增分镜",
 			export: "导出成片", exporting: "导出中…", exported: "已导出", playFilm: "播放成片",
 			emptyFilm: "分镜都出片后才能导出。", progress: "{n}/{total} 已锁定", history: "提交记录",
 			noRender: "尚未出片", trimInvalid: "出点必须大于入点", stateLost: "任务状态丢失,已刷新",
@@ -114,38 +111,35 @@ window.__ModuleLoader__.load({
 			workingPlan: "Generating the storyboard", workingPlanHint: "The model reads the whole script; usually 20–40 seconds. Stay on this page.",
 			workingRevise: "Revising the script", workingReviseHint: "The model is rewriting your script as instructed.",
 			workingSave: "Saving the script", workingSaveHint: "Writing a new version and committing.",
-			workingRefine: "Refining shot prompts", workingRefineHint: "Refined {done}/{total}",
-			refine: "Refine prompt", refineAgain: "Refine again", refining: "Refining…", needRefine: "Refine the prompt before rendering", outlineBadge: "Outline",
+			needRefine: "This shot has no prompt yet", outlineBadge: "No prompt",
 			edit: "Edit", savePlan: "Save plan", mentionHint: "Type @ to pick a character, location or prop", quoteWarn: "Quoted speech in the prompt conflicts with the dialogue field", kindCast: "Cast", kindLocs: "Location", kindProps: "Prop", kindStyle: "Style",
 			dialogue: "Dialogue", speaker: "Speaker", lineText: "Line", addDialogue: "Add line", removeLine: "Remove line",
 			inject: "Global prompt", injectTitle: "Global prompt injection", injectPositive: "Appended to every prompt", injectNegative: "Things to avoid",
 			injectPositiveHint: "e.g. Clean frame, no text, subtitles, watermarks or logos. Leave empty to skip.",
 			injectNegativeHint: "When the workflow has no negative input, this is merged into the prompt as \"avoid: …\".", injectSaved: "Global prompt saved",
-			shotName: "Shot name", shotNamePlaceholder: "e.g. Shot 1 — drawing in the room", discard: "Discard", makePlan: "Generate plan", regeneratePlan: "Regenerate plan",
-			aiSuggestion: "AI suggestion", unsaved: "Unsaved", negative: "Avoid", size: "Shot size", move: "Camera",
+			shotName: "Shot name", shotNamePlaceholder: "e.g. Shot 1 — drawing in the room", discard: "Discard", unsaved: "Unsaved", negative: "Avoid", size: "Shot size", move: "Camera",
 			characters: "Characters & assets", register: "Register", entityName: "Character name", entityId: "Entity id (optional, auto)",
 			imagePath: "Upload images (multi-select; first one becomes canonical)", chooseFile: "Choose files", uploading: "Uploading…", noFile: "No file selected", noEntities: "No characters registered yet. Register once; every shot that mentions the name picks it up automatically.",
 			candidates: "{n} candidates", registered: "Registered {id}", kindCast: "Character", kindLocs: "Location", kindProps: "Prop", kindStyle: "Style",
 			importRecipe: "Import workflow", workflowPath: "Full path to an API-format workflow (.json)", importHint: "In ComfyUI use Export (API) to save one, then paste its path", imported: "Imported {id}", importFailed: "Import failed",
 			needFirstFrame: "Set a first frame for this shot", needRefs: "Pick reference images for this shot", recipeDefault: "(project default)", refImage: "Reference", useDefault: "Project default", autoFromCast: "(from cast)",
-			refineDone: "{n} shots refined", refineFailed: "{n} shots failed to refine",
 			elapsed: "{n}s elapsed", close: "Close",
 			noModelHint: "No model is available. Ask the agent in chat to run video_storyboard_split for a rough split.",
 			saveFailedHint: "Save failed; your text is still in the editor.",
 			modelReady: "Model: {model}", modelNone: "No model available",
 			shooting: "Shots", shot: "Shot", addShot: "Add shot", emptyShots: "No shots yet. Generate a storyboard, or ask the agent to split the script.",
-			beat: "Story beat", beatHint: "Not sent to the prompt — it seeds refinement and character matching", prompt: "Prompt", duration: "Duration (s)", recipe: "Workflow", firstFrame: "First frame", lastFrame: "Last frame",
+			beat: "Story beat", beatHint: "Not sent to the prompt — it guides writing and character matching", prompt: "Prompt", duration: "Duration (s)", recipe: "Workflow", firstFrame: "First frame", lastFrame: "Last frame",
 			promptZh: "Chinese prompt", promptEn: "English final", words: "words", translate: "Translate to English", retranslate: "Re-translate", translating: "Translating…", notTranslated: "Not translated yet",
 			expand: "Expand", collapse: "Collapse", expandHint: "Show the Chinese and English prompts", collapseHint: "Collapse to just the title and actions",
 			translateHint: "Translate this shot's final Chinese prompt as a whole: markers and dialogue stay byte for byte, dialogue is not translated. Rendering prefers the English final once saved.",
 			enStale: "Chinese changed — the English final is out of date", enSaved: "English final saved", enFailed: "Translation failed",
-			autoFrame: "Auto (scene/character reference)", preview: "Preview", regenerate: "Re-render", remove: "Delete",
+			autoFrame: "Auto (scene/character reference)", preview: "Preview", remove: "Delete",
 			moveUp: "Move up", moveDown: "Move down", lock: "Lock", unlock: "Unlock", trim: "In / out", toEnd: "to end",
 			frameBack: "One frame back", frameForward: "One frame forward", queued: "Submitted", cached: "Cache hit", rendering: "Rendering", done: "Done", failed: "Failed",
 			loadFailed: "Failed to load", actionFailed: "Action failed", verified: "Assets verified", verifyFailed: "Some assets are missing",
 			confirmed: "Saved", needPrompt: "No prompt", noRecipe: "No workflow",
 			notConfigured: "No recipe yet. Export an API workflow from ComfyUI, then register it with video_recipe_save.",
-			confirmDelete: "Delete this shot? Rendered media stays on disk.", confirmAgain: "Confirm delete", duplicate: "Duplicate", insertAfter: "Insert shot", newShotLabel: "New shot", fullClips: "Use full clips", fullClipsDone: "Switched to full clips — re-export the film", addShotHint: "Insert an empty shot after this one", splitHint: "Duplicate, then refine each half", added: "Shot added",
+			confirmDelete: "Delete this shot? Rendered media stays on disk.", confirmAgain: "Confirm delete", duplicate: "Duplicate", insertAfter: "Insert shot", newShotLabel: "New shot", fullClips: "Use full clips", fullClipsDone: "Switched to full clips — re-export the film", addShotHint: "Insert an empty shot after this one", splitHint: "Duplicate, then edit each half", added: "Shot added",
 			export: "Export film", exporting: "Exporting…", exported: "Exported", playFilm: "Play film",
 			emptyFilm: "Every shot needs a render before exporting.", progress: "{n}/{total} locked", history: "Commits",
 			noRender: "Not rendered", trimInvalid: "Out must be greater than in", stateLost: "Lost the job state; refreshed",
@@ -1166,7 +1160,6 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			onFrames,
 			recipes,
 			onRecipe,
-			onRegenerate,
 			onEdit,
 			onDraftChange,
 			onSave,
@@ -1267,7 +1260,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 					(shot.dialogue?.length ?? 0) > 0 && /["\u201c\u300c][^"\u201d\u300d]{2,}["\u201d\u300d]/.test(positive)
 						? h("span", { className: "vf-badge warn", title: t("quoteWarn") }, "!")
 						: null,
-					draft ? h("span", { className: "vf-badge warn" }, draft.source === "ai" ? t("aiSuggestion") : t("unsaved")) : null,
+					draft ? h("span", { className: "vf-badge warn" }, t("unsaved")) : null,
 					h(Badge, { state: shot.state }),
 					draft
 						? h("span", { className: "vf-badge warn" }, t("editing"))
@@ -1452,7 +1445,6 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 							"div",
 							{ className: "vf-row" },
 							h("button", { className: "vf-btn primary", type: "button", disabled: busy || (!positive.trim() && Boolean(shot.prompt?.positive)), onClick: () => onSave(shot.id) }, t("savePlan")),
-							h("button", { className: "vf-btn", type: "button", disabled: busy, onClick: () => onRegenerate(shot.id) }, busy ? t("refining") : t("regeneratePlan")),
 							h("span", { className: "vf-spacer" }),
 							h("button", { className: "vf-btn", type: "button", disabled: busy, onClick: () => onDiscard(shot.id) }, t("discard")),
 						)
@@ -1525,7 +1517,6 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 								? h("span", { className: "vf-hint", style: { color: check.ok ? "var(--dsw-alias-state-success-primary,#2e7d32)" : "var(--dsw-alias-state-business-primary,#2f6fed)" } },
 										check.ok ? "✓ 官方检查通过" : `⚠ ${(check.issues ?? []).length} 个问题:${(check.issues ?? []).map((i) => i.message).join(";")}`)
 								: null,
-							h("button", { className: "vf-btn", type: "button", disabled: busy || locked, onClick: () => onRegenerate(shot.id) }, t("refineAgain")),
 							// 展开只是看;要改(含翻译)得进编辑。编辑入口一直在,不必先展开
 							h("button", { className: "vf-btn", type: "button", title: t("editHint"), disabled: busy || locked, onClick: () => onEdit(shot) }, t("edit")),
 							h("button", { className: "vf-btn", type: "button", title: t("moveUp"), disabled: index === 0 || moving, onClick: () => onMove(index, index - 1) }, "↑"),
@@ -1883,33 +1874,6 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 				);
 			};
 
-			/** 生成一个"方案"放上卡片,不落盘;由人点保存或放弃。 */
-			const regeneratePlan = async (shotId) => {
-				if (busyShots.includes(shotId)) return;
-				markBusy(shotId, true);
-				setError("");
-				try {
-					const plan = await api("shot.refine", { project: projectId, shotId, preview: true });
-					const current = detail.timeline.find((entry) => entry.shot.id === shotId)?.shot;
-					setDrafts((list) => ({
-						...list,
-						[shotId]: {
-							source: "ai",
-							beat: current?.beat ?? "",
-							// 带上原有英文:AI 只换中文,别把英文定稿顺手清掉(它会被标成过期,可重译)
-							prompt: { positive: plan.prompt?.positive ?? "", negative: plan.prompt?.negative ?? "", positiveEn: current?.prompt?.positiveEn ?? "" },
-							size: plan.size ?? "",
-							move: plan.move ?? "",
-							duration: plan.duration ?? 5,
-						},
-					}));
-				} catch (e) {
-					setError(`${t("actionFailed")}: ${e.message}`);
-				} finally {
-					markBusy(shotId, false);
-				}
-			};
-
 			const startEdit = (shot) => {
 				setDrafts((list) => ({
 					...list,
@@ -2006,27 +1970,10 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 				}
 				await runTask({ title: t("workingPlan"), detail: t("workingPlanHint") }, async () => {
 					const plan = await api("storyboard.plan", { project: projectId });
-					// 第二步:逐镜细化。镜多时这一步比拆分更久,进度直接写进模态框。
-					setTask((prev) => (prev ? { ...prev, title: t("workingRefine"), detail: t("workingRefineHint", { done: 0, total: plan.created }) } : prev));
-					const job = await api("storyboard.refine", { project: projectId });
-					let failed = 0;
-					if (job.total > 0) {
-						for (;;) {
-							await new Promise((resolve) => setTimeout(resolve, 1200));
-							const status = await api("storyboard.refineStatus", { project: projectId });
-							failed = status.errors?.length ?? 0;
-							setTask((prev) =>
-								prev ? { ...prev, detail: `${status.done}/${status.total}${status.current ? ` · ${status.current}` : ""}` } : prev,
-							);
-							if (status.status === "done" || status.status === "failed") break;
-						}
-					}
 					await load();
 					setTab("shots");
 					refreshList();
 					const parts = [t("splitDone", { n: plan.created })];
-					if (job.total > 0) parts.push(t("refineDone", { n: Math.max(0, job.total - failed) }));
-					if (failed > 0) parts.push(t("refineFailed", { n: failed }));
 					if (plan.truncated) parts.push(t("truncated"));
 					setNotice(parts.join(" · "));
 				});
@@ -2565,8 +2512,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 											recipes,
 											onRecipe: switchRecipe,
 											draft: drafts[item.shot.id] ?? null,
-											onRegenerate: regeneratePlan,
-											onEdit: startEdit,
+															onEdit: startEdit,
 											onDraftChange: changeDraft,
 											onSave: savePlan,
 											onDiscard: dropDraft,

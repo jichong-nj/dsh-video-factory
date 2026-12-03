@@ -8,22 +8,17 @@ import os from "node:os";
 import path from "node:path";
 
 import {
-	appendPictureBindings,
 	assembleText,
-	buildShotPrompt,
 	buildTranslatePrompt,
 	cleanTranslated,
 	extractJson,
 	extractJsonSafe,
 	ensurePicturePrefix,
-	hasPictureRefs,
-	normalizeRefined,
 	normalizeShots,
 	verifyTranslation,
 } from "../lib/llm.mjs";
 import { VideoService, appendSceneClauses, checkDialogueSource, checkPrompt, expandMentions, injectionText, normalizeDialogueLines, toHumanDialogue } from "../lib/service.mjs";
 import { cameraTag, hoistCameraTag } from "../lib/camera.mjs";
-import { hasCharacterRefs } from "../lib/llm.mjs";
 
 const results = [];
 async function test(label, fn) {
@@ -204,51 +199,6 @@ await test("第一步只拆结构:没有提示词,标记为待细化", async () 
 	assert.match(llm1.calls[0].messages[0].content[0].text, /不写生成提示词|只做结构/);
 });
 
-await test("第二步逐镜细化:补上长提示词并校正景别运镜", async () => {
-	const longPositive = "清晨的热带雨林,薄雾在树冠之间缓慢流动,金色晨光斜射成束,一只金棕色绒毛的小狮子从高高的草丛里探出圆脑袋,耳朵抖动,露珠从绒毛上滑落,大远景缓慢横移。";
-	const reply = JSON.stringify({ prompt: { positive: longPositive, negative: "低清,畸形" }, size: "大远景", move: "缓慢横移至右", duration: 6 });
-	const llm2 = scriptedLlm([reply]);
-	const svc = new VideoService({ root, git: false, llm: llm2, defaultModel: () => ({ provider: "p", model: "m" }), logger: { warn() {} } });
-	const p = await svc.createProject({ name: "细化", resolution: "720x1280" });
-	await svc.writeScript(p.id, { text: "## 一\n薄雾里露出树冠。" });
-	const shots = await svc.applyStoryboard(p.id, [{ label: "雨林晨雾", beat: "薄雾里露出树冠", shot: { duration: 5 } }]);
-	const refined = await svc.refineShot(p.id, shots.ids[0]);
-	assert.equal(refined.detail, "refined");
-	assert.equal(refined.prompt.positive.length, longPositive.length);
-	assert.equal(refined.shot.duration, 6, "细化可以修正时长");
-	assert.match(refined.shot.move, /横移/);
-	// 喂给模型的是"这一镜 + 前后镜",不是整块分镜板
-	const call = llm2.calls[0].messages[1].content[0].text;
-	assert.match(call, /本镜/);
-	assert.ok(call.length < 4000, "单镜提示词不该把整本剧本塞进去");
-});
-
-await test("细化结果太短会被拒,不静默接受", async () => {
-	const llm3 = scriptedLlm([JSON.stringify({ prompt: { positive: "一个小狮子" } })]);
-	const svc = new VideoService({ root, git: false, llm: llm3, defaultModel: () => ({ provider: "p", model: "m" }), logger: { warn() {} } });
-	const p = await svc.createProject({ name: "短提示词", resolution: "720x1280" });
-	await svc.writeScript(p.id, { text: "## 一\n内容。" });
-	const shots = await svc.applyStoryboard(p.id, [{ label: "镜", beat: "内容" }]);
-	await assert.rejects(() => svc.refineShot(p.id, shots.ids[0]), /太短/);
-});
-
-await test("预览模式:只交方案,不落盘", async () => {
-	const longText = "画面里是热带雨林的清晨,薄雾缓慢流动,一只金棕色的小狮子从草丛探出圆脑袋,露珠从绒毛上滑落,中景缓慢推近。";
-	const llm5 = scriptedLlm([JSON.stringify({ prompt: { positive: longText, negative: "低清" }, size: "中景", move: "推近", duration: 6 })]);
-	const svc = new VideoService({ root, git: false, llm: llm5, defaultModel: () => ({ provider: "p", model: "m" }), logger: { warn() {} } });
-	const p = await svc.createProject({ name: "预览", resolution: "720x1280" });
-	await svc.writeScript(p.id, { text: "## 一\n阿布探头。" });
-	const shots = await svc.applyStoryboard(p.id, [{ label: "一", beat: "阿布探头", prompt: { positive: "原始提示词内容足够长一些" } }]);
-	const before = (await svc.getProject(p.id)).shots[0];
-	const preview = await svc.refineShot(p.id, shots.ids[0], { preview: true });
-	assert.equal(preview.applied, false);
-	assert.equal(preview.prompt.positive, longText);
-	assert.equal(preview.previous.prompt.positive, before.prompt.positive, "要带回旧值,卡片才能对比");
-	const after = (await svc.getProject(p.id)).shots[0];
-	assert.equal(after.prompt.positive, before.prompt.positive, "预览不能写盘");
-	assert.equal(after.shot.duration, before.shot.duration);
-});
-
 await test("保存方案:写入提示词与景别运镜,并标记 refined", async () => {
 	const svc = new VideoService({ root, git: false, logger: { warn() {} } });
 	const p = await svc.createProject({ name: "保存方案", resolution: "720x1280" });
@@ -267,77 +217,6 @@ await test("保存方案:写入提示词与景别运镜,并标记 refined", asyn
 	assert.equal(updated.beat, "阿布从草丛里探出头");
 	await assert.rejects(() => svc.applyShotPlan(p.id, shots.ids[0], { prompt: { positive: "  " } }), /不能为空/);
 	await assert.rejects(() => svc.applyShotPlan(p.id, shots.ids[0], { prompt: { positive: "x" }, duration: 0 }), /正数/);
-});
-
-await test("提示词建构:有参考图时把 <Picture N> 映射写进指令", async () => {
-	const prompt = buildShotPrompt({
-		shot: { label: "三人同框", beat: "思思、小白和老虎并肩走", shot: { duration: 4 } },
-		refs: [
-			{ index: 1, label: "思思" },
-			{ index: 2, label: "小白" },
-		],
-	});
-	assert.match(prompt.system, /@思思、@小白/, "要教模型写 @名字");
-	assert.match(prompt.system, /不要写 <Picture 1>/);
-	assert.match(prompt.user, /可用角色:@思思、@小白/);
-	// 没有参考图时不应出现这些指令
-	const plain = buildShotPrompt({ shot: { label: "空镜", beat: "树林" } });
-	assert.ok(!plain.system.includes("<Picture"));
-});
-
-await test("hasPictureRefs / appendPictureBindings", async () => {
-	assert.equal(hasPictureRefs("<Picture 1> 和 <Picture 2>", [{ index: 1 }, { index: 2 }]), true);
-	assert.equal(hasPictureRefs("<Picture 1> 单独", [{ index: 1 }, { index: 2 }]), false);
-	const text = appendPictureBindings("两个角色在森林里。", [{ index: 1, label: "思思" }]);
-	assert.match(text, /<Picture 1> 是思思/);
-	assert.equal(appendPictureBindings("<Picture 1> 在跑", [{ index: 1, label: "思思" }]), "<Picture 1> 在跑");
-});
-
-await test("细化时漏了 <Picture N> 会重试,仍漏则补绑定", async () => {
-	const noMarker = JSON.stringify({ prompt: { positive: "两个角色并肩走在森林里,阳光斑驳,中景缓慢前移,童话插画风格。" }, size: "中景", move: "前移", duration: 4 });
-	const withMarker = JSON.stringify({ prompt: { positive: "<Picture 1> 和 <Picture 2> 并肩走在森林里,阳光斑驳,中景缓慢前移。" }, size: "中景", move: "前移", duration: 4 });
-	const images = {
-		a: path.join(root, "a.png"),
-		b: path.join(root, "b.png"),
-	};
-	fs.writeFileSync(images.a, "x");
-	fs.writeFileSync(images.b, "y");
-
-	const makeProject = async (svc) => {
-		const p = await svc.createProject({ name: `ref-${Math.random().toString(36).slice(2, 6)}`, resolution: "720x1280" });
-		await svc.writeScript(p.id, { text: "## 一\n三人同行。" });
-		const shots = await svc.applyStoryboard(p.id, [{ label: "三人同框", beat: "思思、小白并肩", prompt: { positive: "三个角色在森林里并排走。" } }]);
-		const a = await svc.addAsset(p.id, { kind: "cast", entityId: "c-sisi", sourcePath: images.a, label: "思思" });
-		const b = await svc.addAsset(p.id, { kind: "cast", entityId: "c-bai", sourcePath: images.b, label: "小白" });
-		await svc.setShotFrames(p.id, { shotId: shots.ids[0], refs: [a.assetId, b.assetId] });
-		await svc.saveRecipe(
-			{ id: "r2v", kind: "r2v", refs: 2, workflowSource: path.join(root, "wf-r2v.json"), needs: ["prompt", "ref1", "ref2"], params: { prompt: "1.inputs.text", ref1: "3.inputs.image", ref2: "3.inputs.image" } },
-			{ projectId: p.id },
-		);
-		return { project: p, shotId: shots.ids[0] };
-	};
-	fs.writeFileSync(path.join(root, "wf-r2v.json"), JSON.stringify({ prompt: {
-		"1": { class_type: "CLIPTextEncode", inputs: { text: "" } },
-		"3": { class_type: "LoadImage", inputs: { image: "x.png" } },
-	} }));
-
-	// 两次都漏 → 重试一次后补绑定
-	const llmMiss = scriptedLlm([noMarker, noMarker]);
-	const svcMiss = new VideoService({ root, git: false, llm: llmMiss, defaultModel: () => ({ provider: "p", model: "m" }), logger: { warn() {} } });
-	const missProject = await makeProject(svcMiss);
-	const refinedMiss = await svcMiss.refineShot(missProject.project.id, missProject.shotId);
-	assert.equal(llmMiss.calls.length, 2, "漏标记应该重试一次");
-	assert.match(refinedMiss.prompt.positive, /<Picture 1>/);
-	assert.match(refinedMiss.prompt.positive, /<Picture 2>/);
-	assert.match(refinedMiss.prompt.positive, /思思/);
-
-	// 一次就带标记 → 不重试
-	const llmOk = scriptedLlm([withMarker]);
-	const svcOk = new VideoService({ root, git: false, llm: llmOk, defaultModel: () => ({ provider: "p", model: "m" }), logger: { warn() {} } });
-	const okProject = await makeProject(svcOk);
-	const refinedOk = await svcOk.refineShot(okProject.project.id, okProject.shotId);
-	assert.equal(llmOk.calls.length, 1, "带标记就不该重试");
-	assert.match(refinedOk.prompt.positive, /<Picture 2>/);
 });
 
 await test("提交前兜底:没有 <Picture N> 就补在最前面", async () => {
@@ -365,13 +244,6 @@ await test("@角色 会在提交前转义成 <Picture N>", async () => {
 	assert.match(out, /<Picture 3> 在树上/, "长名字优先,别被'猴'抢走");
 	assert.match(out, /大象 看着/, "没有参考图的角色只去掉 @");
 	assert.ok(!out.includes("@"));
-});
-
-await test("@名字 已指代角色时不再补绑定声明", async () => {
-	const refs = [{ index: 1, label: "老虎" }, { index: 2, label: "思思" }];
-	assert.equal(hasCharacterRefs("@老虎 伏在地上,@思思 蹲着。", refs), true);
-	assert.equal(hasCharacterRefs("<Picture 1> 伏在地上,<Picture 2> 蹲着。", refs), true);
-	assert.equal(hasCharacterRefs("一只老虎伏在地上,小女孩蹲着。", refs), false, "只写名字不算指代");
 });
 
 await test("全角 ＠ 也能识别成角色指代", async () => {
@@ -402,45 +274,6 @@ await test("台词与尺寸会被追加进提示词", async () => {
 	assert.ok(!out.includes("蚂蚁"), "没出现在这一镜的角色不该写进任何条款");
 	// 没有台词也没身高时,原样返回
 	assert.equal(appendSceneClauses("空镜。", { cast: [] }, entities), "空镜。");
-});
-
-await test("细化结果里的 dialogue 会被解析", async () => {
-	const parsed = normalizeRefined({
-		prompt: { positive: "清晨的雨林里,小狮子从草丛探出头,露珠从绒毛滑落,中景缓慢推近,光线柔和。" },
-		dialogue: [{ speaker: "思思", line: "你好" }, { speaker: "", line: "丢弃" }],
-	});
-	assert.deepEqual(parsed.dialogue, [{ speaker: "思思", line: "你好" }]);
-});
-
-await test("批量细化:后台跑完,进度可查", async () => {
-	const longText = "热带雨林的清晨,薄雾缓缓流动,阳光穿过树冠形成光柱,小狮子阿布站在开满野花的草地上抬头张望,绒毛被逆光勾出金边,中景缓慢推近。";
-	const replies = [
-		JSON.stringify({ shots: [
-			{ label: "一", beat: "阿布抬头", duration: 4 },
-			{ label: "二", beat: "蝴蝶飞过", duration: 5 },
-		] }),
-		JSON.stringify({ prompt: { positive: longText }, size: "中景", move: "推", duration: 4 }),
-		JSON.stringify({ prompt: { positive: longText }, size: "近景", move: "跟", duration: 5 }),
-	];
-	const llm4 = scriptedLlm(replies);
-	const svc = new VideoService({ root, git: false, llm: llm4, defaultModel: () => ({ provider: "p", model: "m" }), logger: { warn() {} } });
-	const p = await svc.createProject({ name: "批量", resolution: "720x1280" });
-	await svc.writeScript(p.id, { text: "## 一\n阿布抬头。\n\n## 二\n蝴蝶飞过。" });
-	await svc.planStoryboard(p.id, {});
-	const started = svc.refineStoryboard(p.id, {});
-	assert.equal(started.total, 2);
-	let status = svc.refineStatus(p.id);
-	for (let i = 0; i < 40 && status.status === "running"; i += 1) {
-		await new Promise((resolve) => setTimeout(resolve, 20));
-		status = svc.refineStatus(p.id);
-	}
-	assert.equal(status.status, "done", JSON.stringify(status));
-	assert.equal(status.done, 2);
-	const detail = await svc.getProject(p.id);
-	for (const shot of detail.shots) {
-		assert.equal(shot.detail, "refined");
-		assert.ok(shot.prompt.positive.length > 40);
-	}
 });
 
 await test("reviseScript 返回改后正文但不落盘", async () => {
