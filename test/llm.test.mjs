@@ -365,10 +365,17 @@ await test("镜头标签提到 detailed_description 第一行(音色定义不抢
 	assert.equal(hoistCameraTag(plain), plain);
 });
 
-await test("镜头标签放在 detailed_description 最前面,不是中文从句", async () => {
-	const text = appendSceneClauses("跟拍镜头,@思思 迈步向前。", { shot: { size: "中景", move: "缓慢横移跟拍" }, prompt: { positive: "x" }, cast: [] }, [], []);
-	assert.match(text, /^\[Medium Shot \+ Slow Truck \+ Tracking\]\nCUT 1/, "标签在最前,CUT 紧随");
-	assert.ok(!/景别:|运镜:/.test(text), "不再写中文景别/运镜从句");
+await test("镜头语言写进正文,开场用 [Shot 1] 标记", async () => {
+	const { wrapOfficialSections } = await import("../lib/service.mjs");
+	// 正文已经有镜头语言 → 不重复补,只在 detailed_description 开头加 [Shot 1]
+	const kept = appendSceneClauses("远景,镜头缓慢横移。老树根后面有一片发光蘑菇。", { shot: { size: "远景", move: "缓慢横移" }, prompt: { positive: "x" }, cast: [] }, [], []);
+	assert.equal(kept, "远景,镜头缓慢横移。老树根后面有一片发光蘑菇。", "正文已有镜头语言就不动它");
+	const wrapped = wrapOfficialSections(kept, [], [], []);
+	assert.match(wrapped.split("detailed_description:")[1], /^\n\[Shot 1\] 单镜头/, "开场用 [Shot 1] 标记");
+	assert.ok(!/\[(?:Long|Medium|Close|Wide)[^\]]*\]/.test(wrapped), "不再输出方括号运镜标签");
+	// 正文没写 → 补一句中文镜头语言(交给翻译变成英文自然句)
+	const added = appendSceneClauses("两个人站在广场上。", { shot: { size: "中景", move: "缓慢推近" }, prompt: { positive: "x" }, cast: [] }, [], []);
+	assert.match(added, /中景,镜头缓慢推近。/);
 });
 
 await test("项目注入跟着提示词语言走:英文配 Avoid:,中文配 避免:", async () => {
@@ -475,14 +482,15 @@ await test("英文定稿也能通过官方检查(音色定义按英文写法识�
 	assert.equal(checkPrompt(enVoice).some((item) => item.code === "audio-def"), false, "「<Audio 1> is the voice of X」也要算定义");
 });
 
-await test("音色只在 retention_analysis 定义一次,details 里不重复", async () => {
+await test("音色在 subject_definitions 定义一次,正文不重复", async () => {
 	const { wrapOfficialSections } = await import("../lib/service.mjs");
 	const voices = [{ index: 1, label: "思思", subject: 1 }];
 	const text = wrapOfficialSections("森林里,<Picture 1> 抬头。<Picture 1> (S1) 说:<d>[Chinese]你好。</d>", [{ index: 1, label: "思思" }], voices, []);
-	const refs = (text.match(/<Audio 1>/g) ?? []).length;
-	assert.equal(refs, 1, "整份提示词里 <Audio 1> 只该出现一次");
-	assert.match(text.split("detailed_description:")[1], /^[\s\S]*?(?!<Audio 1> is)/, "正文不再写「<Audio 1> is …」");
-	assert.ok(!/<Audio 1> is/.test(text), "旧的「<Audio 1> 是…的声音」句子不该再出现");
+	// 官方写法:定义在 subject_definitions,retention 再说明一次角色
+	assert.match(text, /<Audio 1> is the voice-timbre reference for <Subject 1> \(S1\), containing a spoken Chinese vocal layer\./);
+	const details = text.split("detailed_description:")[1];
+	assert.ok(!/<Audio 1>/.test(details), "正文里不再出现 <Audio N> 的说明句");
+	assert.equal((text.match(/<Audio 1>/g) ?? []).length, 2, "定义 + retention 各一次");
 });
 
 await test("有台词时 soundscape 不再写「无对白」", async () => {
@@ -601,14 +609,14 @@ await test("重新翻译时景别/运镜跟着字段走,标签由词表生成", 
 	const { project: p, shotId } = await makeTranslateProject(svc);
 	await svc.upsertShot(p.id, { id: shotId, shot: { size: "中景", move: "缓慢推近", duration: 5 } });
 	const first = await svc.translateShot(p.id, shotId, {});
-	assert.match(first.positiveEn, /\[Medium Shot \+ Slow Dolly In\]/, "第一次翻译要带标签");
+	assert.match(first.source, /中景/, "源提示词里要带上景别");
 	assert.equal(svc.checkShot(p.id, shotId).translation.stale, false);
-	// 改了景别/运镜:英文定稿应过期,重译后标签跟着换
+	// 改了景别/运镜:英文定稿应过期,重译后跟着换
 	await svc.upsertShot(p.id, { id: shotId, shot: { size: "远景", move: "低机位缓慢横移跟随", duration: 5 } });
 	assert.equal(svc.checkShot(p.id, shotId).translation.stale, true, "字段变了英文定稿要过期");
 	const second = await svc.translateShot(p.id, shotId, {});
-	assert.match(second.positiveEn, /\[Long Shot \+ Low Angle \+ Slow Truck \+ Tracking\]/, "重译要用新字段");
-	assert.ok(!/Medium Shot/.test(second.positiveEn), "旧标签不能残留");
+	assert.match(second.source, /远景,镜头低机位缓慢横移跟随/, "重译要用新字段");
+	assert.ok(!/中景,镜头缓慢推近/.test(second.source), "旧镜头语言不能残留");
 });
 
 await test("translateShot 校验不过会重试一次,仍不过则报错且不落盘", async () => {
