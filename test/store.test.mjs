@@ -130,6 +130,19 @@ test("坏 JSON 不会让列表整体崩掉", () => {
 	assert.doesNotThrow(() => store.listShots(fresh));
 });
 
+test("部分更新提示词不会把英文定稿弄丢", () => {
+	const fresh = store.resolveProject(project.id);
+	const shot = store.upsertShot(fresh, { label: "英文", prompt: { positive: "中文一", negative: "", positiveEn: "EN one" } });
+	const again = store.resolveProject(project.id);
+	store.upsertShot(again, { id: shot.id, prompt: { positive: "中文二", negative: "" } });
+	const after = store.getShot(store.resolveProject(project.id), shot.id);
+	assert.equal(after.prompt.positive, "中文二");
+	assert.equal(after.prompt.positiveEn, "EN one", "没传英文时保持原样");
+	// 显式传空串才算清掉
+	store.upsertShot(store.resolveProject(project.id), { id: shot.id, prompt: { positive: "中文二", negative: "", positiveEn: "" } });
+	assert.equal(store.getShot(store.resolveProject(project.id), shot.id).prompt.positiveEn, "");
+});
+
 test("音色:可以把库里的样本指回去,解除引用时不删文件", () => {
 	const fresh = store.resolveProject(project.id);
 	store.addAsset(fresh, { kind: "cast", entityId: "c-voice", sourcePath: (() => {
