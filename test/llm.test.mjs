@@ -643,8 +643,15 @@ await test("有台词时 soundscape 不再写「无对白」", async () => {
 	assert.match(silent, /overall_soundscape:\n仅自然环境声,无对白。/);
 	const talking = wrapOfficialSections('森林里只有风声。<Picture 1> (S1) 说:<d>[Chinese]你好。</d>', [{ index: 1, label: "思思" }], [], []);
 	assert.ok(!/无对白/.test(talking), "有台词就不能说无对白");
-	assert.match(talking, /人声只有 <d> 里的台词/);
+	assert.match(talking, /人声只有 <d> 里的那一句台词/, "一句台词就别提「两句之间」");
 	assert.match(talking, /自然停顿/);
+	const two = wrapOfficialSections(
+		'<Picture 1> (S1) 说:<d>[Chinese]甲。</d>\n<Picture 2> (S2) 说:<d>[Chinese]乙。</d>',
+		[{ index: 1, label: "思思" }, { index: 2, label: "小白" }],
+		[],
+		[],
+	);
+	assert.match(two, /两句之间/, "两句才说「两句之间」");
 });
 
 await test("verifyTranslation:镜头标签必须原样保留", async () => {
