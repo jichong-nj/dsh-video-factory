@@ -229,6 +229,12 @@ window.__ModuleLoader__.load({
 		const fileUrl = (projectId, rel) =>
 			rel ? `${API}/file?project=${encodeURIComponent(projectId)}&path=${encodeURIComponent(rel)}` : "";
 
+		// 成片以磁盘上的导出文件为准(新的在前),而不是"这次会话点了导出才记得"
+		const latestExport = (list) => {
+			if (!Array.isArray(list)) return null;
+			return list.find((item) => item && typeof item.file === "string" && item.file !== "") ?? null;
+		};
+
 		// 视频缩略图:宿主按需抽一帧并缓存
 		const thumbUrl = (projectId, rel) =>
 			rel ? `${API}/thumb?project=${encodeURIComponent(projectId)}&path=${encodeURIComponent(rel)}&t=0.6` : "";
@@ -1902,7 +1908,14 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 				setBatch(null);
 				setDetail(null);
 				setDrafts({});
-				load(projectId);
+				// 成片是磁盘上的东西,不是这次会话的记忆:重新进来要按导出的文件恢复,
+				// 否则"刚导完能看到、下次进来就没了"
+				load(projectId).then((data) => {
+					const latest = latestExport(data?.exports);
+					if (!latest) return;
+					setFilm(latest.file);
+					setFilmSize(latest.width && latest.height ? resLabel(latest.width, latest.height) : "");
+				});
 				api("llm.status").then(setModel).catch(() => setModel({ available: false }));
 				// 单镜渲染也要能恢复:以宿主为准拉一次"正在生成"
 				const pullActive = async () => {
@@ -3071,6 +3084,6 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			ctx.slots.inject("main", () => ctx.slots.register({ name: "main", key: "video-factory", locale: NS }, View));
 		}
 
-		return { name: "video-factory", inject, apply, __test: { api, fileUrl, thumbUrl, aspectOf, ZH, EN, ShotCard, BatchBar, BatchDialog, InjectDialog, RequestPanel, installSidebarRecentVideos, View } };
+		return { name: "video-factory", inject, apply, __test: { api, fileUrl, thumbUrl, latestExport, aspectOf, ZH, EN, ShotCard, BatchBar, BatchDialog, InjectDialog, RequestPanel, installSidebarRecentVideos, View } };
 	},
 });

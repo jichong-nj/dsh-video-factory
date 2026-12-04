@@ -408,6 +408,19 @@ test("长任务文案齐备(模态框依赖)", () => {
 	}
 });
 
+test("成片要从导出记录恢复,而不是只在刚导完那一刻可见", () => {
+	// 事故:成片只存在组件 state 里,重新进项目就变回"还没有成片"
+	const { latestExport } = plugin.__test;
+	const list = [
+		{ file: "exports/ep01.mp4", width: 864, height: 480 },
+		{ file: "exports/ep00.mp4", width: 864, height: 480 },
+	];
+	assert.equal(latestExport(list).file, "exports/ep01.mp4", "取最新那一条");
+	assert.equal(latestExport([]), null, "没有导出时返回 null,不能拿空对象渲染 <video>");
+	assert.equal(latestExport(undefined), null);
+	assert.equal(latestExport([{ file: "" }]), null, "空路径不算成片");
+});
+
 globalThis.window = previousWindow;
 globalThis.document = previousDocument;
 Object.defineProperty(globalThis, "navigator", { value: previousNavigator, configurable: true, writable: true });

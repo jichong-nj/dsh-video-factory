@@ -262,6 +262,13 @@ await test("导出成片:按 in/out 现切再拼", async () => {
 	const maxHeight = Math.max(...sizes.map((pair) => pair[1]));
 	assert.equal(info.width, maxWidth, `宽度应为素材最大宽度 ${maxWidth}`);
 	assert.equal(info.height, maxHeight, `高度应为素材最大高度 ${maxHeight}`);
+	// 成片必须能从磁盘重新列出来,否则重进界面就"消失"了
+	const after = await service.getProject(project.id);
+	assert.ok(Array.isArray(after.exports) && after.exports.length >= 1, "project.get 应带 exports");
+	assert.equal(after.exports[0].file, result.file);
+	assert.equal(after.exports[0].width, info.width);
+	assert.equal(after.exports[0].height, info.height);
+	assert.ok(after.exports[0].bytes > 0);
 });
 
 await test("git 里留下了决策记录", async () => {
