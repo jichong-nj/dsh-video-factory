@@ -8,7 +8,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { detectRoles } from "../lib/recipe-import.mjs";
-import { countRefSlots, pruneUnusedRefSlots } from "../lib/service.mjs";
+import { countRefSlots, pruneUnusedRefSlots, pruneUnusedAudioSlots } from "../lib/service.mjs";
 import { VideoService } from "../lib/service.mjs";
 
 const results = [];
@@ -110,6 +110,46 @@ await test("提交前摘掉没用到的参考图槽位", async () => {
 	// 用满时不摘
 	const full = pruneUnusedRefSlots(structuredClone(graph), recipe, 3);
 	assert.equal(full.removed, 0);
+});
+
+await test("音频槽位:recipe 没登记也要摘干净,空的 LoadAudio 绝不能进图", async () => {
+	// 事故:某集重新导入 recipe,params 里没有 audio1..3,
+	// 三个 audio="" 的 LoadAudio 留在图里 → ComfyUI 报 av.error.IsADirectoryError: input
+	const makeGraph = (audio0 = "") => ({
+		"136": {
+			class_type: "MiniMaxH3ReferenceToVideo",
+			inputs: {
+				prompt: ["138", 0],
+				"ref_audios.ref_audio_0": ["200", 0],
+				"ref_audios.ref_audio_1": ["201", 0],
+				"ref_audios.ref_audio_2": ["202", 0],
+			},
+		},
+		"138": { class_type: "PrimitiveStringMultiline", inputs: { value: "x" } },
+		"200": { class_type: "LoadAudio", inputs: { audio: audio0 } },
+		"201": { class_type: "LoadAudio", inputs: { audio: "" } },
+		"202": { class_type: "LoadAudio", inputs: { audio: "" } },
+	});
+	const recipe = { refs: 0, params: { prompt: "138.inputs.value" } };
+
+	// 没有音色:三个槽位全摘,连线一并断
+	const g0 = makeGraph();
+	assert.equal(pruneUnusedAudioSlots(g0, recipe, 0).removed, 3);
+	assert.equal(g0["200"], undefined);
+	assert.equal(g0["202"], undefined);
+	assert.deepEqual(Object.keys(g0["136"].inputs).filter((key) => key.startsWith("ref_audios")), [], "悬空连线必须一起删");
+
+	// 有 1 个音色(且已填入文件):只留第 1 槽
+	const g1 = makeGraph("c-lirrvy-voice.wav");
+	assert.equal(pruneUnusedAudioSlots(g1, recipe, 1).removed, 2);
+	assert.notEqual(g1["200"], undefined, "已填音频的槽位要留");
+	assert.deepEqual(Object.keys(g1["136"].inputs).filter((key) => key.startsWith("ref_audios")), ["ref_audios.ref_audio_0"]);
+
+	// 说好留 1 个却没填文件:也要摘掉,否则又变成 IsADirectoryError
+	const g2 = makeGraph("");
+	pruneUnusedAudioSlots(g2, recipe, 1);
+	assert.equal(g2["200"], undefined, "空路径的 LoadAudio 不能进图");
+	assert.deepEqual(Object.keys(g2["136"].inputs).filter((key) => key.startsWith("ref_audios")), []);
 });
 
 /* ── 导入落盘 ── */
