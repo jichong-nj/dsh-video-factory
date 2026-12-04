@@ -408,6 +408,15 @@ test("长任务文案齐备(模态框依赖)", () => {
 	}
 });
 
+test("改剧集名:去空白、空名/null 不改、同名不重复提交", () => {
+	const { nextProjectName } = plugin.__test;
+	assert.equal(nextProjectName("  第3集 蘑菇渴了  ", "第2集"), "第3集 蘑菇渴了", "两端空白要削掉");
+	assert.equal(nextProjectName("   ", "第2集"), "", "空白名视为取消");
+	assert.equal(nextProjectName(undefined, "第2集"), "", "没输入就取消");
+	assert.equal(nextProjectName("第2集", "第2集"), "", "同名不该再 PATCH 一次");
+	assert.equal(nextProjectName("新名字", undefined), "新名字");
+});
+
 test("成片要从导出记录恢复,而不是只在刚导完那一刻可见", () => {
 	// 事故:成片只存在组件 state 里,重新进项目就变回"还没有成片"
 	const { latestExport } = plugin.__test;

@@ -34,6 +34,7 @@ window.__ModuleLoader__.load({
 			projects: "项目", newProject: "新建项目", newSeries: "新建系列", seriesName: "系列名", newEpisode: "新建集", noSeriesProjects: "以下项目不属于任何系列", noProjects: "还没有视频项目。",
 			name: "项目名", resolution: "分辨率", intro: "介绍", create: "创建", cancel: "取消", save: "保存",
 			back: "全部项目", loading: "加载中…", refresh: "刷新",
+			rename: "重命名", renamed: "已改名",
 			status: "状态", statusDraft: "草稿", statusMaking: "制作中", statusDone: "制作完成", statusArchived: "已归档",
 			tabScript: "剧本", tabAssets: "素材", tabShots: "分镜", tabFilm: "成片",
 			scriptHint: "改完保存为新版本;想让 AI 改,直接在对话里说「按 … 改剧本」,我会读这里的最新版本。",
@@ -105,6 +106,7 @@ window.__ModuleLoader__.load({
 			projects: "Projects", newProject: "New project", newSeries: "New series", seriesName: "Series name", newEpisode: "New episode", noSeriesProjects: "Projects not in a series", noProjects: "No video projects yet.",
 			name: "Name", resolution: "Resolution", intro: "Intro", create: "Create", cancel: "Cancel", save: "Save",
 			back: "All projects", loading: "Loading…", refresh: "Refresh",
+			rename: "Rename", renamed: "Renamed",
 			status: "Status", statusDraft: "Draft", statusMaking: "In production", statusDone: "Finished", statusArchived: "Archived",
 			tabScript: "Script", tabAssets: "Assets", tabShots: "Shots", tabFilm: "Film",
 			scriptHint: "Saving creates a new version. To let the agent edit it, just ask in chat — it reads the latest version here.",
@@ -229,6 +231,13 @@ window.__ModuleLoader__.load({
 		const fileUrl = (projectId, rel) =>
 			rel ? `${API}/file?project=${encodeURIComponent(projectId)}&path=${encodeURIComponent(rel)}` : "";
 
+		// 名字的提交判定:去空白、空名不改、同名不改(否则 Enter 后 onBlur 会再提交一次)
+		const nextProjectName = (draft, current) => {
+			const next = String(draft ?? "").trim();
+			if (next === "" || next === String(current ?? "")) return "";
+			return next;
+		};
+
 		// 成片以磁盘上的导出文件为准(新的在前),而不是"这次会话点了导出才记得"
 		const latestExport = (list) => {
 			if (!Array.isArray(list)) return null;
@@ -250,6 +259,12 @@ window.__ModuleLoader__.load({
 .vf-root{display:flex;flex-direction:column;height:100%;min-height:0;font-family:var(--dsw-font-family,system-ui);color:var(--dsw-alias-label-primary,#111);}
 .vf-head{display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid var(--dsw-alias-border-l2,#e6e6e6);}
 .vf-head h2{margin:0;font-size:var(--dsw-font-s-14-font-size,14px);font-weight:600;}
+.vf-title-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid transparent;background:transparent;padding:2px 5px;border-radius:6px;font:inherit;font-size:var(--dsw-font-s-14-font-size,14px);font-weight:600;color:inherit;cursor:text;max-width:340px;}
+.vf-title-btn:hover{border-color:var(--dsw-alias-border-l3,#ddd);background:var(--dsw-alias-bg-layer-2,#f6f6f6);}
+.vf-title-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.vf-title-edit{font-size:11px;font-weight:400;color:var(--dsw-alias-label-tertiary,#8a8a8a);opacity:0;transition:opacity .12s;}
+.vf-title-btn:hover .vf-title-edit{opacity:1;}
+.vf-title-input{font:inherit;font-size:var(--dsw-font-s-14-font-size,14px);font-weight:600;padding:2px 6px;border-radius:6px;border:1px solid var(--dsw-alias-border-l3,#ddd);background:var(--dsw-specific-input-major,transparent);color:inherit;min-width:180px;max-width:340px;}
 .vf-sub{color:var(--dsw-alias-label-tertiary,#8a8a8a);font-size:var(--dsw-font-xxs-12-font-size,12px);}
 .vf-body{flex:1;min-height:0;overflow:auto;padding:14px 18px;display:flex;flex-direction:column;gap:12px;}
 .vf-btn{border:1px solid var(--dsw-alias-border-l2,#ddd);background:var(--dsw-alias-bg-layer-1,transparent);color:inherit;border-radius:var(--dsw-radius-sm,6px);padding:4px 10px;font-size:var(--dsw-font-xxs-12-font-size,12px);line-height:1.6;cursor:pointer;}
@@ -1865,6 +1880,9 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			const [exporting, setExporting] = useState(false);
 			const [film, setFilm] = useState("");
 			const [filmSize, setFilmSize] = useState("");
+			const [renaming, setRenaming] = useState(false);
+			const [nameDraft, setNameDraft] = useState("");
+			const committingName = useRef(false);
 			const [model, setModel] = useState(null);
 			const [reviseText, setReviseText] = useState("");
 			const [task, setTask] = useState(null);
@@ -2349,6 +2367,28 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 				}
 			};
 
+			// 改名:项目名就是剧集名,顶部直接可改;改名不动目录,已渲染的文件不受影响
+			const commitName = async () => {
+				if (committingName.current) return;
+				const next = nextProjectName(nameDraft, detail?.name);
+				if (next === "") {
+					setRenaming(false);
+					return;
+				}
+				committingName.current = true;
+				setRenaming(false);
+				try {
+					await api("project.update", { project: projectId, patch: { name: next } });
+					await load();
+					refreshList?.();
+					setNotice(`${t("renamed")}: ${next}`);
+				} catch (e) {
+					setError(`${t("actionFailed")}: ${e.message}`);
+				} finally {
+					committingName.current = false;
+				}
+			};
+
 			const timeline = detail?.timeline ?? [];
 			const total = timeline.length;
 			const locked = timeline.filter((entry) => entry.shot?.state === "approved").length;
@@ -2359,7 +2399,37 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 				"div",
 				{ className: "vf-head" },
 				h("button", { className: "vf-btn ghost", type: "button", onClick: onBack }, "← " + t("back")),
-				h("h2", null, detail?.name ?? "…"),
+				renaming
+					? h("input", {
+							className: "vf-title-input",
+							value: nameDraft,
+							autoFocus: true,
+							"aria-label": t("rename"),
+							onChange: (e) => setNameDraft(e.target.value),
+							onKeyDown: (e) => {
+								if (e.key === "Enter") commitName();
+								else if (e.key === "Escape") setRenaming(false);
+							},
+							onBlur: () => commitName(),
+						})
+					: h(
+							"h2",
+							null,
+							h(
+								"button",
+								{
+									className: "vf-title-btn",
+									type: "button",
+									title: t("rename"),
+									onClick: () => {
+										setNameDraft(detail?.name ?? "");
+										setRenaming(true);
+									},
+								},
+								h("span", { className: "vf-title-text" }, detail?.name ?? "…"),
+								h("span", { className: "vf-title-edit", "aria-hidden": "true" }, "✎"),
+							),
+						),
 				detail ? h(StatusBadge, { status: detail.status }) : null,
 				h("span", { className: "vf-sub" }, detail?.resolution?.label ?? ""),
 				h("span", { className: "vf-spacer" }),
@@ -3084,6 +3154,6 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			ctx.slots.inject("main", () => ctx.slots.register({ name: "main", key: "video-factory", locale: NS }, View));
 		}
 
-		return { name: "video-factory", inject, apply, __test: { api, fileUrl, thumbUrl, latestExport, aspectOf, ZH, EN, ShotCard, BatchBar, BatchDialog, InjectDialog, RequestPanel, installSidebarRecentVideos, View } };
+		return { name: "video-factory", inject, apply, __test: { api, fileUrl, thumbUrl, latestExport, nextProjectName, aspectOf, ZH, EN, ShotCard, BatchBar, BatchDialog, InjectDialog, RequestPanel, installSidebarRecentVideos, View } };
 	},
 });

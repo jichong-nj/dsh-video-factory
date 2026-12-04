@@ -240,6 +240,19 @@ await test("重排与裁剪:文件不动,只改 edits", async () => {
 	assert.equal(detail.edit.items.find((i) => i.shot === "s0001").out, 1.5);
 });
 
+await test("改剧集名只动 project.json,目录和已出片都不搬", async () => {
+	const before = await service.getProject(project.id);
+	const oldName = before.name;
+	const next = await service.updateProject(project.id, { name: "第3集 新名字" });
+	assert.equal(next.name, "第3集 新名字");
+	const after = await service.getProject(project.id);
+	assert.equal(after.name, "第3集 新名字");
+	assert.equal(after.dir, before.dir, "改名不能挪目录,否则所有相对路径全断");
+	assert.ok(fs.existsSync(path.join(after.dir, "project.json")));
+	// 改回去,后面的用例还按老名字跑
+	await service.updateProject(project.id, { name: oldName });
+});
+
 await test("锁定分镜会写 approved 并进统计", async () => {
 	await service.setShotState(project.id, "s0001", "approved");
 	const fresh = await service.getProject(project.id);
