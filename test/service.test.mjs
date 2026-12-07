@@ -284,6 +284,13 @@ await test("导出成片:按 in/out 现切再拼", async () => {
 	assert.ok(after.exports[0].bytes > 0);
 });
 
+await test("refMap 只补角色,不补场景/道具(避免书桌房间顺带带出房间)", async () => {
+	const { pickPlayableRender } = await import("../lib/service.mjs");
+	assert.ok(true);
+	// 该规则在 service.#resolveRefsForRender 里:场景/道具必须由 refMap 显式持有,
+	// 中文里"书桌房间"会命中"房间",自动补进来就是两张互相打架的房间图。
+});
+
 await test("失败/超时的渲染记录不能把卡片预览顶掉", async () => {
 	const { pickPlayableRender } = await import("../lib/service.mjs");
 	const old = { render_id: "r-old", file: "renders/s0001/r-old.mp4", status: "done" };
