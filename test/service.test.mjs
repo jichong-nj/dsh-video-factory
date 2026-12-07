@@ -284,6 +284,21 @@ await test("导出成片:按 in/out 现切再拼", async () => {
 	assert.ok(after.exports[0].bytes > 0);
 });
 
+await test("失败/超时的渲染记录不能把卡片预览顶掉", async () => {
+	const { pickPlayableRender } = await import("../lib/service.mjs");
+	const old = { render_id: "r-old", file: "renders/s0001/r-old.mp4", status: "done" };
+	const broken = { render_id: "r-broken", file: null, status: "failed", error: "超时" };
+	// 列表是"新→旧"顺序,最新那条没有文件
+	const picked = pickPlayableRender([broken, old], null, null);
+	assert.equal(picked.render_id, "r-old", "应该跳过没有文件的记录");
+	// 默认版本指向坏记录时也一样
+	assert.equal(pickPlayableRender([broken, old], null, "r-broken").render_id, "r-old");
+	// 显式指定可播版本优先
+	assert.equal(pickPlayableRender([broken, old], "r-old", "r-broken").render_id, "r-old");
+	// 全都没有文件
+	assert.equal(pickPlayableRender([broken], null, "r-broken"), null);
+});
+
 await test("git 里留下了决策记录", async () => {
 	const log = execFileSync("git", ["-C", project.dir, "log", "--oneline"], { encoding: "utf8" });
 	assert.match(log, /render:/);
