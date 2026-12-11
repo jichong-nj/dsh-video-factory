@@ -329,6 +329,13 @@ test("小窗有联网模式:默认关闭联网", () => {
 	assert.match(src, /mode !== "off"[\s\S]{0,120}searchModeSet\(opened\.sessionId, "off"\)/, "默认把它设成关闭");
 });
 
+test("批量进度条:中断后停表,不再说「正在生成」", () => {
+	const src = fs.readFileSync(path.join(import.meta.dirname, "..", "client.js"), "utf8");
+	assert.match(src, /function useElapsed\(startedAt, active = true, endedAt = null\)/, "秒表要能收到结束时间");
+	assert.match(src, /const ticking = active !== false/, "非运行状态要停表");
+	assert.match(src, /停在 \$\{batch\.current\}/, "中断时应该写「停在 sXXXX」而不是「正在生成」");
+});
+
 test("版本弹窗能查看该版的调用请求", () => {
 	const { RequestPanel } = plugin.__test;
 	assert.equal(typeof RequestPanel, "function");

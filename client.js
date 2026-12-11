@@ -734,7 +734,17 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 				"div",
 				{ className: "vf-batchbar inline", "aria-live": "polite" },
 				h("span", { className: "vf-batchbar-count" }, t("batchProgress", { done: batch.index, total: batch.total })),
-				h("span", { className: "vf-hint" }, batch.current ? t("batchCurrent", { id: batch.current }) : t("batchIdle")),
+				h(
+					"span",
+					{ className: "vf-hint" },
+					batch.status === "running"
+						? batch.current
+							? t("batchCurrent", { id: batch.current })
+							: t("batchIdle")
+						: batch.current
+							? `停在 ${batch.current}`
+							: t("batchIdle"),
+				),
 				h("span", { className: "vf-hint" }, clock),
 				h(
 					"div",
@@ -858,17 +868,22 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			);
 		}
 
-		function useElapsed(startedAt) {
+		function useElapsed(startedAt, active = true, endedAt = null) {
 			const [now, setNow] = useState(Date.now());
 			// 入参可能是毫秒时间戳(前端造的),也可能是 ISO 字符串(宿主返回的):统一成毫秒
 			const started = typeof startedAt === "number" ? startedAt : startedAt ? Date.parse(startedAt) : 0;
 			const valid = Number.isFinite(started) && started > 0;
+			const ended = endedAt ? (typeof endedAt === "number" ? endedAt : Date.parse(endedAt)) : 0;
+			const ticking = active !== false;
+			// 任务结束后停表,并把时间定格在结束那一刻
 			useEffect(() => {
-				if (!valid) return undefined;
+				if (!valid || !ticking) return undefined;
 				const timer = setInterval(() => setNow(Date.now()), 500);
 				return () => clearInterval(timer);
-			}, [valid, started]);
-			return valid ? Math.max(0, Math.round((now - started) / 1000)) : 0;
+			}, [valid, ticking, started]);
+			if (!valid) return 0;
+			const anchor = !ticking && Number.isFinite(ended) && ended > 0 ? ended : now;
+			return Math.max(0, Math.round((anchor - started) / 1000));
 		}
 
 		function TaskModal({ task, onClose, onCancel }) {
