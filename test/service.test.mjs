@@ -326,6 +326,29 @@ await test("素材校验能发现被删的文件", async () => {
 	assert.equal(report.missing[0].assetId, "a0001");
 });
 
+await test("被引用的素材不能删,没人用的可以删干净", async () => {
+	// a0001 是 c-abu 的基准图,分镜也在用 → 必须拒绝
+	await assert.rejects(() => service.removeAsset(project.id, { assetId: "a0001" }), /仍被使用/);
+	// 新传一张没人引用的图 → 可以删,manifest 和文件都要没
+	const extra = path.join(root, "extra.png");
+	execFileSync("ffmpeg", ["-y", "-f", "lavfi", "-i", "color=c=purple:s=48x48", "-frames:v", "1", extra], { stdio: "ignore" });
+	const added = await service.addAsset(project.id, { kind: "cast", entityId: "c-abu", sourcePath: extra });
+	const file = path.join((await service.getProject(project.id)).dir, (await service.getProject(project.id)).assets.find((a) => a.id === added.assetId).path);
+	assert.ok(fs.existsSync(file));
+	await service.removeAsset(project.id, { assetId: added.assetId });
+	assert.equal(fs.existsSync(file), false, "文件要删掉");
+	assert.equal((await service.getProject(project.id)).assets.some((a) => a.id === added.assetId), false, "manifest 要摘掉");
+});
+
+await test("换槽位改 refMap,并清掉钉死的 refs", async () => {
+	const shot = (await service.getProject(project.id)).shots[0];
+	await service.setShotSlot(project.id, { shotId: shot.id, index: 2, entityId: "l-room" });
+	const after = (await service.getProject(project.id)).shots.find((item) => item.id === shot.id);
+	assert.equal(after.refMap[1], "l-room");
+	assert.equal((after.refs ?? []).length, 0);
+	await assert.rejects(() => service.setShotSlot(project.id, { shotId: shot.id, index: 99, entityId: "l-room" }), /1–9/);
+});
+
 await test("HTTP 命令层与工具层共用同一 service", async () => {
 	const { createHandler } = await import("../lib/api.mjs");
 	const handler = createHandler(service);

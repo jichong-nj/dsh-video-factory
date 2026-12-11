@@ -63,7 +63,7 @@ window.__ModuleLoader__.load({
 			shooting: "分镜", shot: "分镜", addShot: "新建分镜", emptyShots: "还没有分镜。可以先「一键生成分镜」,或在对话里让我按剧本拆。",
 			beat: "剧情摘要", beatHint: "不进提示词;写作时作为依据,也会用来匹配出场角色", prompt: "提示词", duration: "时长(秒)", recipe: "工作流", firstFrame: "首帧", lastFrame: "尾帧",
 			promptZh: "中文提示词", promptEn: "英文定稿", words: "词", translate: "翻译成英文", retranslate: "重新翻译", translating: "翻译中…", notTranslated: "尚未翻译",
-			refSlots: "引用素材", noRefSlots: "这一镜没有引用图片或音色", picSlot: "图片", audioSlot: "音色", copyContext: "复制本镜上下文", copied: "已复制", playVoice: "试听", picture: "图片",
+			refSlots: "引用素材", noRefSlots: "这一镜没有引用图片或音色", picSlot: "图片", audioSlot: "音色", copyContext: "复制本镜上下文", copied: "已复制", playVoice: "试听", picture: "图片", changeSlot: "换成别的素材", deleteAsset: "删除这张", deleteAgain: "再点一次确认",
 			expand: "展开", collapse: "收起", expandHint: "展开看中英文提示词", collapseHint: "收起,只看标题和操作",
 			translateHint: "把这一镜最终提交的中文提示词整段译成英文:标记与台词逐字保留,台词不翻译。定稿后渲染优先用英文。",
 			enStale: "中文改过了,英文定稿已过期", enSaved: "已生成英文定稿", enFailed: "翻译失败",
@@ -136,7 +136,7 @@ window.__ModuleLoader__.load({
 			shooting: "Shots", shot: "Shot", addShot: "Add shot", emptyShots: "No shots yet. Generate a storyboard, or ask the agent to split the script.",
 			beat: "Story beat", beatHint: "Not sent to the prompt — it guides writing and character matching", prompt: "Prompt", duration: "Duration (s)", recipe: "Workflow", firstFrame: "First frame", lastFrame: "Last frame",
 			promptZh: "Chinese prompt", promptEn: "English final", words: "words", translate: "Translate to English", retranslate: "Re-translate", translating: "Translating…", notTranslated: "Not translated yet",
-			refSlots: "References", noRefSlots: "No image or voice references on this shot", picSlot: "Image", audioSlot: "Voice", copyContext: "Copy shot context", copied: "Copied", playVoice: "Preview", picture: "Image",
+			refSlots: "References", noRefSlots: "No image or voice references on this shot", picSlot: "Image", audioSlot: "Voice", copyContext: "Copy shot context", copied: "Copied", playVoice: "Preview", picture: "Image", changeSlot: "Swap asset", deleteAsset: "Delete this one", deleteAgain: "Tap again to confirm",
 			expand: "Expand", collapse: "Collapse", expandHint: "Show the Chinese and English prompts", collapseHint: "Collapse to just the title and actions",
 			translateHint: "Translate this shot's final Chinese prompt as a whole: markers and dialogue stay byte for byte, dialogue is not translated. Rendering prefers the English final once saved.",
 			enStale: "Chinese changed — the English final is out of date", enSaved: "English final saved", enFailed: "Translation failed",
@@ -393,6 +393,27 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 .vf-mention-backdrop{position:absolute;inset:0;padding:8px 10px;border:1px solid transparent;border-radius:6px;white-space:pre-wrap;word-break:break-word;overflow:hidden;pointer-events:none;color:transparent;font:inherit;line-height:1.6;}
 .vf-mention-backdrop .vf-mention-mark{background:color-mix(in srgb,var(--dsw-alias-state-business-primary,#2f6fed) 20%,transparent);color:transparent;border-radius:4px;box-shadow:inset 0 -1px 0 color-mix(in srgb,var(--dsw-alias-state-business-primary,#2f6fed) 45%,transparent);}
 .vf-mention textarea{position:relative;background:transparent;font:inherit;line-height:1.6;}
+/* 提示词里的 <Picture N>/<Audio N>:和缩略图徽章同色;对不上就红。
+   底层是透明文字,只显示背景色块,所以这里不设 color。 */
+.vf-mk{color:transparent;border-radius:3px;padding:0 2px;}
+.vf-mk-p1{background:rgba(37,99,235,.22);} .vf-mk-p2{background:rgba(22,163,74,.22);}
+.vf-mk-p3{background:rgba(220,38,38,.22);} .vf-mk-p4{background:rgba(217,119,6,.24);}
+.vf-mk-p5{background:rgba(109,40,217,.22);} .vf-mk-p6{background:rgba(14,116,144,.22);}
+.vf-mk-p7{background:rgba(190,24,93,.22);} .vf-mk-p8{background:rgba(55,65,81,.20);}
+.vf-mk-a1{background:rgba(15,118,110,.30);} .vf-mk-a2{background:rgba(124,58,237,.28);} .vf-mk-a3{background:rgba(180,83,9,.28);}
+.vf-mk-bad{background:rgba(239,68,68,.45);box-shadow:inset 0 0 0 1px rgba(185,28,28,.9);}
+.vf-slot-badge.badge-p1{background:#1d4ed8;} .vf-slot-badge.badge-p2{background:#15803d;}
+.vf-slot-badge.badge-p3{background:#b91c1c;} .vf-slot-badge.badge-p4{background:#b45309;}
+.vf-slot-badge.badge-p5{background:#6d28d9;} .vf-slot-badge.badge-p6{background:#0e7490;}
+.vf-slot-badge.badge-p7{background:#be185d;} .vf-slot-badge.badge-p8{background:#374151;}
+.vf-slot-badge.badge-a1{background:#0f766e;} .vf-slot-badge.badge-a2{background:#7c3aed;} .vf-slot-badge.badge-a3{background:#b45309;}
+.vf-slot-badge.badge-bad{background:#ef4444;}
+.vf-slot-pick{font-size:10px;max-width:76px;border:1px solid var(--dsw-alias-border-l3,#ddd);border-radius:6px;background:transparent;color:inherit;padding:1px 2px;cursor:pointer;}
+.vf-thumb-wrap{position:relative;display:inline-flex;}
+.vf-thumb-del{position:absolute;top:-6px;right:-6px;z-index:2;min-width:16px;height:16px;line-height:1;border-radius:999px;border:none;background:#ef4444;color:#fff;font-size:10px;cursor:pointer;padding:0 3px;}
+.vf-slot.selected{outline:2px solid var(--dsw-alias-state-business-primary,#2f6fed);outline-offset:2px;border-radius:8px;}
+.vf-slot-del{position:absolute;top:-6px;right:-6px;width:16px;height:16px;line-height:1;border-radius:999px;border:none;background:#ef4444;color:#fff;font-size:11px;cursor:pointer;padding:0;}
+.vf-warn{color:#b91c1c;font-size:11px;}
 .vf-mention-menu{position:absolute;z-index:6;top:100%;left:0;right:0;margin-top:2px;max-height:220px;overflow:auto;background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-sm);box-shadow:0 8px 24px #0003;padding:4px;}
 .vf-mention-item{display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:12px;}
 .vf-mention-item[data-active="1"]{background:var(--dsw-alias-interactive-bg-hover);}
@@ -483,7 +504,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 		 * 带 @ 补全的文本框:输入 @ 时列出可引用的实体。
 		 * 提交时后端会把 @名字 转成 <Picture N>,所以这里只需要写出名字。
 		 */
-		function MentionField({ value, onChange, entities, rows = 5, placeholder }) {
+		function MentionField({ value, onChange, entities, rows = 5, placeholder, slots }) {
 			const ref = useRef(null);
 			const [menu, setMenu] = useState(null);
 			// 选完角色后给一排"可选动词";不选就保持 @角色(不自动补 -)
@@ -553,10 +574,13 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 				}
 			};
 
-			// @素材 高亮:底层 div 渲染带 <mark> 的富文本,上层 textarea 文字透明背景
+			// @素材 + <Picture N>/<Audio N> 高亮:底层 div 渲染富文本,上层 textarea 文字透明。
+			// 标记按编号上色(P1 和缩略图 P1 同色);编号越界或该槽为空 → 标红,直接看出对不上。
 			const highlight = (text) => {
 				const raw = String(text ?? "");
 				const labels = (entities ?? []).map((entity) => entity.label).filter(Boolean).sort((a, b) => b.length - a.length);
+				const picCount = slots?.pictures?.length ?? 0;
+				const audioCount = slots?.audios?.length ?? 0;
 				let html = raw
 					.replace(/&/g, "&amp;")
 					.replace(/</g, "&lt;")
@@ -565,6 +589,14 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 					const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 					html = html.replace(new RegExp(`([@＠﹫])(${escaped})`, "g"), "$1<mark class=\"vf-mention-mark\">$2</mark>");
 				}
+				html = html.replace(/&lt;\s*(Picture|Audio)\s*(\d+)\s*&gt;/g, (match, kind, digits) => {
+					const index = Number(digits);
+					const total = kind === "Picture" ? picCount : audioCount;
+					const ok = Number.isInteger(index) && index >= 1 && index <= total;
+					const palette = kind === "Picture" ? ((index - 1) % 8) + 1 : ((index - 1) % 3) + 1;
+					const cls = ok ? `vf-mk vf-mk-${kind === "Picture" ? "p" : "a"}${palette}` : "vf-mk vf-mk-bad";
+					return `<mark class="${cls}">&lt;${kind} ${digits}&gt;</mark>`;
+				});
 				return html;
 			};
 
@@ -1027,6 +1059,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			const [description, setDescription] = useState(entity.description ?? "");
 			const [busy, setBusy] = useState(false);
 			const [error, setError] = useState("");
+			const [pendingDelete, setPendingDelete] = useState("");
 			const byId = new Map(assets.map((asset) => [asset.id, asset]));
 
 			const save = async () => {
@@ -1085,19 +1118,51 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 							const asset = byId.get(assetId);
 							if (!asset) return null;
 							const canonical = entity.canonical === assetId;
-							return h("img", {
-								key: assetId,
-								className: "vf-thumb",
-								src: fileUrl(project.id, asset.path),
-								alt: assetId,
-								title: canonical ? t("canonical") : t("setCanonical"),
-								style: canonical ? { outline: "2px solid var(--dsw-alias-state-success-primary,#2e7d32)" } : null,
-								onClick: async () => {
-									if (canonical) return;
-									await api("asset.setCanonical", { project: project.id, entityId: entity.id, assetId });
-									await onSaved();
-								},
-							});
+							return h(
+								"span",
+								{ key: assetId, className: "vf-thumb-wrap" },
+								h("img", {
+									className: "vf-thumb",
+									src: fileUrl(project.id, asset.path),
+									alt: assetId,
+									title: canonical ? t("canonical") : t("setCanonical"),
+									style: canonical ? { outline: "2px solid var(--dsw-alias-state-success-primary,#2e7d32)" } : null,
+									onClick: async () => {
+										if (canonical) return;
+										await api("asset.setCanonical", { project: project.id, entityId: entity.id, assetId });
+										await onSaved();
+									},
+								}),
+								h(
+									"button",
+									{
+										className: "vf-thumb-del",
+										type: "button",
+										disabled: busy,
+										title: pendingDelete === assetId ? t("deleteAgain") : t("deleteAsset"),
+										onClick: async (e) => {
+											e.stopPropagation();
+											if (pendingDelete !== assetId) {
+												setPendingDelete(assetId);
+												return;
+											}
+											setBusy(true);
+											setError("");
+											try {
+												await api("asset.remove", { project: project.id, assetId });
+												setPendingDelete("");
+												await onSaved();
+											} catch (err) {
+												setError(err.message);
+												setPendingDelete("");
+											} finally {
+												setBusy(false);
+											}
+										},
+									},
+									pendingDelete === assetId ? "!" : "×",
+								),
+							);
 						}),
 					),
 					h("input", { type: "file", accept: "image/*", multiple: true, "aria-label": t("addImages"), onChange: (e) => upload(Array.from(e.target.files ?? [])) }),
@@ -1194,10 +1259,17 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 		 * 这一镜引用了什么:图片按 <Picture N> 编号,音色按 <Audio N> 编号,
 		 * 顺序完全取服务端算好的槽位(和渲染时一致),不在前端另算一套。
 		 */
-		function RefSlots({ project, slots }) {
+		function RefSlots({ project, slots, positive, entities, onSlotChange, shotId }) {
 			const pictures = slots?.pictures ?? [];
 			const audios = slots?.audios ?? [];
-			if (pictures.length === 0 && audios.length === 0) {
+			// 提示词里出现、但槽位里没有的编号:直接高亮成红色并提示
+			const mismatch = [];
+			for (const [, kind, digits] of String(positive ?? "").matchAll(/<\s*(Picture|Audio)\s*(\d+)\s*>/g)) {
+				const index = Number(digits);
+				const total = kind === "Picture" ? pictures.length : audios.length;
+				if (!(index >= 1 && index <= total)) mismatch.push({ kind, index, text: `<${kind} ${index}>` });
+			}
+			if (pictures.length === 0 && audios.length === 0 && mismatch.length === 0) {
 				return h("div", { className: "vf-slots empty" }, h("span", { className: "vf-hint" }, t("noRefSlots")));
 			}
 
@@ -1207,12 +1279,23 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 				pictures.map((pic) =>
 					h(
 						"figure",
-						{ className: "vf-slot", key: `p${pic.index}` },
-						h("span", { className: "vf-slot-badge" }, `P${pic.index}`),
+						{ className: "vf-slot", key: `p${pic.index}`, "data-slot": `p${pic.index}` },
+						h("span", { className: `vf-slot-badge badge-p${((pic.index - 1) % 8) + 1}` }, `P${pic.index}`),
 						pic.path
 							? h("img", { src: fileUrl(project.id, pic.path), alt: pic.label, loading: "lazy" })
 							: h("div", { className: "vf-slot-ph" }, "—"),
-						h("figcaption", { title: pic.assetId ?? "" }, pic.label),
+						h(
+							"select",
+							{
+								className: "vf-slot-pick",
+								title: t("changeSlot"),
+								value: pic.entityId ?? "",
+								onChange: (e) => onSlotChange?.(shotId, pic.index, e.target.value),
+							},
+							(entities ?? [])
+								.filter((entity) => entity.kind === pic.kind)
+								.map((entity) => h("option", { key: entity.id, value: entity.id }, entity.label || entity.id)),
+						),
 					),
 				),
 				audios.map((aud) =>
@@ -1229,11 +1312,12 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 								audio.play().catch(() => {});
 							},
 						},
-						h("span", { className: "vf-slot-badge" }, `A${aud.index}`),
+						h("span", { className: `vf-slot-badge badge-a${((aud.index - 1) % 3) + 1}` }, `A${aud.index}`),
 						h("span", { className: "vf-slot-audio" }, "▶"),
 						h("figcaption", null, aud.label),
 					),
 				),
+				mismatch.length > 0 ? h("span", { className: "vf-warn", title: mismatch.map((m) => m.text).join("、") }, `⚠ ${mismatch.map((m) => m.text).join("、")} 没有对应素材`) : null,
 			);
 		}
 
@@ -1258,6 +1342,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			onLock,
 			onTranslate,
 			onFrames,
+			onSlotChange,
 			recipes,
 			onRecipe,
 			onEdit,
@@ -1402,7 +1487,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 							),
 				),
 
-				h(RefSlots, { project, slots: shot.slots }),
+				h(RefSlots, { project, slots: shot.slots, positive, entities, onSlotChange, shotId: shot.id }),
 
 				draft
 					? h(React.Fragment, null,
@@ -1431,6 +1516,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 									value: positive,
 									rows: 12,
 									entities,
+									slots: shot.slots,
 									onChange: (next) => onDraftChange(shot.id, { prompt: { ...(draft.prompt ?? {}), positive: next } }),
 								}),
 								h("span", { className: "vf-hint" }, t("dialogueInlineHint")),
@@ -2174,6 +2260,16 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 				}
 			};
 
+			// 换某一镜的参考槽实体:改 refMap,<Picture N> 顺序会跟着重算
+			const setSlot = async (shotId, index, entityId) => {
+				try {
+					await api("shot.setSlot", { project: projectId, shotId, index, entityId });
+					await load();
+				} catch (e) {
+					setError(`${t("actionFailed")}: ${e.message}`);
+				}
+			};
+
 			const setFrames = async (shotId, patch) => {
 				if ("beat" in patch || "prompt" in patch) {
 					await updateShot(shotId, { beat: patch.beat, prompt: patch.prompt });
@@ -2667,6 +2763,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 											onLock: lock,
 											onTranslate: translate,
 											onFrames: setFrames,
+											onSlotChange: setSlot,
 											recipes,
 											onRecipe: switchRecipe,
 											draft: drafts[item.shot.id] ?? null,
