@@ -49,7 +49,7 @@ window.__ModuleLoader__.load({
 			dialogue: "台词", speaker: "说话人", lineText: "说什么", addDialogue: "添加台词", removeLine: "删除这句",
 			inject: "全局提示词", injectTitle: "全局提示词注入", injectPositive: "追加到每条提示词(正向)", injectNegative: "不想要的东西(负面)",
 			injectPositiveHint: "例:画面干净,不出现任何文字、字幕、水印、logo。留空则不追加。",
-			injectNegativeHint: "当前工作流没有负面输入时,会以「避免:…」并入正向提示词。", injectSaved: "全局提示词已保存",
+			injectNoNegative: "H3 没有负面提示词入口,不再提供「避免」;不想要的东西请写进正向提示词。", injectSaved: "全局提示词已保存",
 			shotName: "镜头名称", shotNamePlaceholder: "例如 镜头1 房间画画", discard: "放弃", unsaved: "未保存", negative: "避免", size: "景别", move: "运镜",
 			characters: "角色与素材", register: "登记", entityName: "角色名(如 思思)", entityId: "实体 id(可选,留空自动生成)",
 			imagePath: "上传图片(可多选,第一张作为基准)", chooseFile: "选择文件", uploading: "上传中…", noFile: "还没选文件", noEntities: "还没有登记任何角色。登记一次,之后所有提到该角色的分镜都会自动带上。",
@@ -122,7 +122,7 @@ window.__ModuleLoader__.load({
 			dialogue: "Dialogue", speaker: "Speaker", lineText: "Line", addDialogue: "Add line", removeLine: "Remove line",
 			inject: "Global prompt", injectTitle: "Global prompt injection", injectPositive: "Appended to every prompt", injectNegative: "Things to avoid",
 			injectPositiveHint: "e.g. Clean frame, no text, subtitles, watermarks or logos. Leave empty to skip.",
-			injectNegativeHint: "When the workflow has no negative input, this is merged into the prompt as \"avoid: …\".", injectSaved: "Global prompt saved",
+			injectNoNegative: "H3 has no negative prompt input, so \"avoid\" is gone; put anything unwanted into the positive prompt.", injectSaved: "Global prompt saved",
 			shotName: "Shot name", shotNamePlaceholder: "e.g. Shot 1 — drawing in the room", discard: "Discard", unsaved: "Unsaved", negative: "Avoid", size: "Shot size", move: "Camera",
 			characters: "Characters & assets", register: "Register", entityName: "Character name", entityId: "Entity id (optional, auto)",
 			imagePath: "Upload images (multi-select; first one becomes canonical)", chooseFile: "Choose files", uploading: "Uploading…", noFile: "No file selected", noEntities: "No characters registered yet. Register once; every shot that mentions the name picks it up automatically.",
@@ -628,7 +628,6 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 		/** 全局提示词注入:一次设置,所有分镜渲染时都追加。 */
 		function InjectDialog({ project, onClose, onSaved }) {
 			const [positive, setPositive] = useState(project.inject?.positive ?? "");
-			const [negative, setNegative] = useState(project.inject?.negative ?? "");
 			const [busy, setBusy] = useState(false);
 			const [error, setError] = useState("");
 
@@ -636,7 +635,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 				setBusy(true);
 				setError("");
 				try {
-					await api("project.inject", { project: project.id, positive, negative });
+					await api("project.inject", { project: project.id, positive });
 					await onSaved();
 					onClose();
 				} catch (e) {
@@ -656,9 +655,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 					h("label", { className: "vf-hint", htmlFor: "vf-inject-pos" }, t("injectPositive")),
 					h("textarea", { id: "vf-inject-pos", rows: 3, value: positive, placeholder: t("injectPositiveHint"), onChange: (e) => setPositive(e.target.value) }),
 					h("div", { className: "vf-hint" }, t("injectPositiveHint")),
-					h("label", { className: "vf-hint", htmlFor: "vf-inject-neg" }, t("injectNegative")),
-					h("textarea", { id: "vf-inject-neg", rows: 2, value: negative, onChange: (e) => setNegative(e.target.value) }),
-					h("div", { className: "vf-hint" }, t("injectNegativeHint")),
+					h("div", { className: "vf-hint" }, t("injectNoNegative")),
 					error ? h("div", { className: "vf-err", role: "alert" }, error) : null,
 					h(
 						"div",
@@ -1462,9 +1459,6 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 						),
 
 				h(
-	),
-
-				h(
 					"div",
 					{ className: "vf-row" },
 					h("span", { className: "vf-hint" }, `#${index + 1}/${total}`),
@@ -1994,7 +1988,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 						label: shot.label ?? "",
 						dialogue: (shot.dialogue ?? []).map((entry) => ({ ...entry })),
 						beat: shot.beat ?? "",
-						prompt: { positive: shot.prompt?.positive ?? "", negative: shot.prompt?.negative ?? "", positiveEn: shot.prompt?.positiveEn ?? "" },
+						prompt: { positive: shot.prompt?.positive ?? "", positiveEn: shot.prompt?.positiveEn ?? "" },
 						size: shot.shot?.size ?? "",
 						move: shot.shot?.move ?? "",
 						duration: shot.shot?.duration ?? 5,
@@ -2017,7 +2011,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 					if (!current) return list;
 					const next = { ...current, ...patch };
 					if (patch.positive !== undefined) next.prompt = { ...current.prompt, positive: patch.positive };
-					if (patch.negative !== undefined) next.prompt = { ...current.prompt, negative: patch.negative };
+					
 					return { ...list, [shotId]: next };
 				});
 			};
@@ -2041,7 +2035,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 							label: draft.label,
 							dialogue: draft.dialogue ?? [],
 							beat: draft.beat,
-							prompt: { positive: draft.prompt?.positive ?? "", negative: draft.prompt?.negative ?? "", positiveEn: draft.prompt?.positiveEn ?? "" },
+							prompt: { positive: draft.prompt?.positive ?? "", positiveEn: draft.prompt?.positiveEn ?? "" },
 							size: draft.size,
 							move: draft.move,
 							duration: draft.duration,
@@ -2274,11 +2268,11 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 								loc: source.loc,
 								props: [...(source.props ?? [])],
 								style: source.style,
-								prompt: { positive: source.prompt?.positive ?? "", negative: source.prompt?.negative ?? "" },
+								prompt: { positive: source.prompt?.positive ?? "" },
 								dialogue: (source.dialogue ?? []).map((line) => ({ ...line })),
 								params: { ...source.params },
 							}
-						: { label: t("newShotLabel"), beat: "", prompt: { positive: "", negative: "" } };
+						: { label: t("newShotLabel"), beat: "", prompt: { positive: "" } };
 					await api("shot.upsert", { project: projectId, shot, after });
 					await load();
 					refreshList();

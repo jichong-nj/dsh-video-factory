@@ -22,7 +22,11 @@ function test(label, fn) {
 
 /* 最小 React 桩:只要工厂代码在定义组件时不崩即可 */
 const React = {
-	createElement: (type, props, ...children) => ({ type, props, children }),
+	// 空调用 h() 在真实 React 里会直接报错并白屏;测试也要立刻失败,不能悄悄放过
+	createElement: (type, props, ...children) => {
+		if (type === undefined) throw new Error("h() 被空调用(会白屏)");
+		return { type, props, children };
+	},
 	useState: (initial) => [typeof initial === "function" ? initial() : initial, () => {}],
 	useEffect: () => {},
 	useCallback: (fn) => fn,
