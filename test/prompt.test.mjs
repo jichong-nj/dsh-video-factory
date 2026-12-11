@@ -145,7 +145,12 @@ await test("按正文算参考图:长名优先、按出现顺序、最多 9 张"
 		{ id: "p-lamp", label: "台灯" },
 		{ id: "c-bug", label: "天牛" },
 	];
-	const ids = svc.syncRefsFromText({ prompt: { positive: "镜头跟着 @天牛 飞进书桌房间,落在台灯上。" } }, entities);
+	// 正文优先;剧情摘要不参与(否则删掉的角色会被 beat 又拽回来)
+	const ids = svc.syncRefsFromText({ prompt: { positive: "镜头跟着 @天牛 飞进书桌房间,落在台灯上。" }, beat: "天牛飞向台灯" }, entities);
+	assert.deepEqual(ids, ["c-bug", "l-deskroom", "p-lamp"], "长名优先占位,短名不会再命中;顺序按出现");
+	// 正文只写希希时,beat 里的天牛不能把天牛拽回来
+	const onlyDraft = svc.syncRefsFromText({ prompt: { positive: "@希希 在书桌房间里跳舞" }, beat: "跟拍天牛飞向台灯" }, [...entities, { id: "c-xixi", label: "希希" }]);
+	assert.deepEqual(onlyDraft.includes("c-bug"), false, "beat 里的角色不该进参考图");
 	assert.deepEqual(ids, ["c-bug", "l-deskroom", "p-lamp"], "长名优先占位,短名不会再命中;顺序按出现");
 	const none = svc.syncRefsFromText({ prompt: { positive: "空镜头,没有角色。" } }, entities);
 	assert.deepEqual(none, []);
