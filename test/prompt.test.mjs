@@ -156,6 +156,18 @@ await test("没有英文时退回中文", async () => {
 	assert.match(check.text, /<Subject 1> 是一只甲虫/, "英文为空时用中文");
 });
 
+await test("加/减参考素材改写 refMap 并清掉钉死的 refs", async () => {
+	const svc = new VideoService({ root, git: false, llm, defaultModel: () => ({ provider: "fake", model: "m" }), logger: { warn() {} } });
+	const proj = await svc.createProject({ name: "参考槽", aspect: "16:9" });
+	await svc.upsertShot(proj.id, { label: "镜头1", prompt: { positive: "画面" }, refMap: ["c-a"], refs: ["a0001"] });
+	const sid = svc.store.listShots(svc.store.resolveProject(proj.id))[0].id;
+	const out = await svc.setShotRefMap(proj.id, { shotId: sid, refMap: ["c-a", "l-b", ""] });
+	assert.deepEqual(out.refMap, ["c-a", "l-b"], "空 id 要被丢掉");
+	const saved = svc.store.getShot(svc.store.resolveProject(proj.id), sid);
+	assert.deepEqual(saved.refMap, ["c-a", "l-b"]);
+	assert.deepEqual(saved.refs, [], "钉死的 refs 要清掉,否则新顺序不生效");
+});
+
 console.log("\nprompt:");
 for (const line of results) console.log(line);
 console.log(`prompt: ${results.filter((l) => l.startsWith("  ✓")).length} 项`);
