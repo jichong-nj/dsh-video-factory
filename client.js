@@ -62,7 +62,7 @@ window.__ModuleLoader__.load({
 			modelReady: "模型:{model}", modelNone: "没有可用模型",
 			shooting: "分镜", shot: "分镜", addShot: "新建分镜", emptyShots: "还没有分镜。可以先「一键生成分镜」,或在对话里让我按剧本拆。",
 			beat: "剧情摘要", beatHint: "不进提示词;写作时作为依据,也会用来匹配出场角色", prompt: "提示词", duration: "时长(秒)", recipe: "工作流", firstFrame: "首帧", lastFrame: "尾帧",
-			promptZh: "中文提示词", promptEn: "英文定稿", words: "词", translate: "翻译成英文", retranslate: "重新翻译", translating: "翻译中…", notTranslated: "尚未翻译", playVoice: "试听",
+			promptZh: "中文提示词", promptEn: "英文定稿", words: "词", translate: "翻译成英文", retranslate: "重新翻译", translating: "翻译中…", notTranslated: "尚未翻译", playVoice: "试听", building: "正在按六段结构改写", built: "最终提示词已生成", buildFailed: "生成最终提示词失败", finalPrompt: "最终提示词（给模型）", draftPrompt: "我的提示词（人话）", draftHint: "写细节、动作、情绪,用 @ 引用素材;最终提示词由 AI 按 H3 六段法则改写。", buildPrompt: "生成最终提示词", rebuildPrompt: "重新生成", finalEmpty: "还没生成,点上面的按钮",
 			expand: "展开", collapse: "收起", expandHint: "展开看中英文提示词", collapseHint: "收起,只看标题和操作",
 			translateHint: "把这一镜最终提交的中文提示词整段译成英文:标记与台词逐字保留,台词不翻译。定稿后渲染优先用英文。",
 			enStale: "中文改过了,英文定稿已过期", enSaved: "已生成英文定稿", enFailed: "翻译失败",
@@ -134,7 +134,7 @@ window.__ModuleLoader__.load({
 			modelReady: "Model: {model}", modelNone: "No model available",
 			shooting: "Shots", shot: "Shot", addShot: "Add shot", emptyShots: "No shots yet. Generate a storyboard, or ask the agent to split the script.",
 			beat: "Story beat", beatHint: "Not sent to the prompt — it guides writing and character matching", prompt: "Prompt", duration: "Duration (s)", recipe: "Workflow", firstFrame: "First frame", lastFrame: "Last frame",
-			promptZh: "Chinese prompt", promptEn: "English final", words: "words", translate: "Translate to English", retranslate: "Re-translate", translating: "Translating…", notTranslated: "Not translated yet", playVoice: "Preview",
+			promptZh: "Chinese prompt", promptEn: "English final", words: "words", translate: "Translate to English", retranslate: "Re-translate", translating: "Translating…", notTranslated: "Not translated yet", playVoice: "Preview", building: "Rewriting into the six sections", built: "Final prompt saved", buildFailed: "Failed to build the final prompt", finalPrompt: "Final prompt (for the model)", draftPrompt: "My prompt (plain words)", draftHint: "Write details, actions, feelings; @ references assets. AI rewrites it into H3 six sections.", buildPrompt: "Build final prompt", rebuildPrompt: "Rebuild", finalEmpty: "Not built yet — use the button above",
 			expand: "Expand", collapse: "Collapse", expandHint: "Show the Chinese and English prompts", collapseHint: "Collapse to just the title and actions",
 			translateHint: "Translate this shot's final Chinese prompt as a whole: markers and dialogue stay byte for byte, dialogue is not translated. Rendering prefers the English final once saved.",
 			enStale: "Chinese changed — the English final is out of date", enSaved: "English final saved", enFailed: "Translation failed",
@@ -1254,6 +1254,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			onTrim,
 			onLock,
 			onTranslate,
+			onBuildPrompt,
 			onFrames,
 			recipes,
 			onRecipe,
@@ -1269,6 +1270,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			// 分镜卡默认收起:一屏能看到更多镜;展开才看中英文提示词
 			const [open, setOpen] = useState(initialOpen === true);
 			const [translating, setTranslating] = useState(false);
+			const [building, setBuilding] = useState(false);
 			const [trimOpen, setTrimOpen] = useState(false);
 			const [confirming, setConfirming] = useState(false);
 			const [versionOpen, setVersionOpen] = useState(false);
@@ -1425,7 +1427,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 									h(
 										"div",
 										{ className: "vf-prompt-tag-row" },
-										h("span", { className: "vf-prompt-tag" }, `${t("promptZh")} · ${positive.length} 字`),
+										h("span", { className: "vf-prompt-tag" }, `${t("draftPrompt")} · ${positive.length} 字`),
 										h("span", { className: "vf-menu-hint" }, t("mentionHint")),
 									),
 									item.cameraTag
@@ -1439,6 +1441,41 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 									}),
 									h("span", { className: "vf-hint" }, t("dialogueInlineHint")),
 								),
+							h(
+								"div",
+								{ className: "vf-col2" },
+								h(
+									"div",
+									{ className: "vf-prompt-tag-row" },
+									h("span", { className: "vf-prompt-tag" }, t("finalPrompt")),
+									h(
+										"button",
+										{
+											className: "vf-btn",
+											type: "button",
+											disabled: busy || building || !positive.trim(),
+											title: t("draftHint"),
+											onClick: async () => {
+												setBuilding(true);
+												try {
+													await onBuildPrompt(shot);
+												} finally {
+													setBuilding(false);
+												}
+											},
+										},
+										building ? t("building") : positive && shot.prompt?.final ? t("rebuildPrompt") : t("buildPrompt"),
+									),
+								),
+								h("div", { className: "vf-hint" }, t("draftHint")),
+								h("textarea", {
+									rows: 10,
+									value: draft.prompt?.final ?? "",
+									placeholder: t("finalEmpty"),
+									"aria-label": t("finalPrompt"),
+									onChange: (e) => onDraftChange(shot.id, { prompt: { ...(draft.prompt ?? {}), final: e.target.value } }),
+								}),
+							),
 							h(
 								"div",
 								{ className: "vf-col2" },
@@ -1460,15 +1497,15 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 						)
 					: h(React.Fragment, null,
 							shot.beat ? h("div", { className: "vf-beat" }, shot.beat) : null,
-							// 展开只读:只显示中文
+							// 展开只读:有最终提示词就显示它,否则显示草稿
 							open ? h(
 								"div",
 								{ className: "vf-prompt-col" },
-								h("div", { className: "vf-prompt-tag" }, t("promptZh")),
+								h("div", { className: "vf-prompt-tag" }, String(shot.prompt?.final ?? "").trim() ? t("finalPrompt") : t("draftPrompt")),
 								item.cameraTag
 									? h("div", { className: "vf-camtag", title: t("cameraTagHint") }, item.cameraTag, h("span", { className: "vf-menu-hint" }, ` ${t("autoTag")}`))
 									: null,
-								h("div", { className: "vf-prompt" }, positive || t("needPrompt")),
+								h("div", { className: "vf-prompt" }, (String(shot.prompt?.final ?? "").trim() || positive || t("needPrompt"))),
 							) : null,
 						),
 
@@ -2325,6 +2362,19 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 				}
 			};
 
+			// 用 AI 把「我的提示词」改写成 H3 六段最终提示词
+			const buildPrompt = async (shot) => {
+				try {
+					setNotice(`${t("building")}…`);
+					await api("shot.buildPrompt", { project: projectId, shotId: shot.id, force: shot.locked === true });
+					await load();
+					refreshList();
+					setNotice(`${t("built")}:${shot.id}`);
+				} catch (e) {
+					setError(`${t("buildFailed")}: ${e.message}`);
+				}
+			};
+
 			const translate = async (shot) => {
 				try {
 					await api("shot.translate", { project: projectId, shotId: shot.id, force: shot.locked === true });
@@ -2680,6 +2730,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 											onTrim: trim,
 											onLock: lock,
 											onTranslate: translate,
+											onBuildPrompt: buildPrompt,
 											onFrames: setFrames,
 											recipes,
 											onRecipe: switchRecipe,

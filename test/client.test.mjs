@@ -241,7 +241,7 @@ test("分镜卡片能真正渲染出来(防运行时白屏)", () => {
 	// 只保留中文:H3 直接吃中文,英文稿整栏已删除
 	assert.ok(!/vf-prompt en/.test(enTree), "英文定稿栏已删除");
 	assert.ok(!/<Subject 1> is Sisi/.test(enTree), "英文正文不再显示");
-	assert.match(enTree, /中文提示词/, "中文提示词仍要显示");
+	assert.match(enTree, /我的提示词/, "草稿仍要显示");
 	// 三个档位合成一个「生成 ▾」按钮,菜单默认收起
 	assert.match(enTree, /aria-haspopup/, "生成按钮要声明会弹菜单");
 	assert.match(enTree, /生成 ▾/, "按钮文案带小箭头");
