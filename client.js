@@ -411,9 +411,14 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 .vf-meta-box textarea{flex:1;min-height:72px;resize:vertical;}
 /* 保存/放弃钉在整张卡片最底部,居中 */
 .vf-save-row{grid-column:1/-1;display:flex;justify-content:center;gap:12px;padding:10px 0 4px;border-top:1px solid var(--dsw-alias-border-l2,#eef2f7);}
-.vf-prompt-pair{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;margin-top:4px;}
+.vf-prompt-pair{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch;margin-top:4px;}
 @media (max-width:900px){.vf-prompt-pair{grid-template-columns:1fr;}}
 .vf-prompt-box{min-width:0;display:flex;flex-direction:column;gap:6px;}
+/* 两栏的标题行压成同一高度,否则右边多个按钮会把下面的输入框顶低 */
+.vf-prompt-box .vf-prompt-tag-row{display:flex;align-items:center;gap:8px;min-height:26px;height:26px;overflow:hidden;}
+.vf-prompt-box .vf-prompt-tag{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.vf-prompt-box .vf-btn{font-size:11px;line-height:1;padding:0 10px;height:24px;flex:none;}
+.vf-prompt-box textarea{flex:1;min-height:220px;}
 .vf-prompt-box textarea{width:100%;resize:vertical;}
 .vf-final-input{font-family:ui-monospace,monospace;font-size:12px;line-height:1.6;}
 .vf-label-input{flex:1;min-width:120px;max-width:420px;font:inherit;font-size:13px;font-weight:600;padding:2px 6px;border-radius:6px;border:1px solid var(--dsw-alias-border-l3,#d8dee7);background:var(--dsw-specific-input-major,transparent);color:inherit;}
