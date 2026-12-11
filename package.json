@@ -19,7 +19,8 @@
     "./client": "./client.js",
     "./package.json": "./package.json",
     "./icon": "./icon.svg",
-    "./locale/*.json": "./locale/*.json"
+    "./locale/*.json": "./locale/*.json",
+    "./panel-tool": "./lib/panel-tool.mjs"
   },
   "files": [
     "index.js",
