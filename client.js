@@ -403,6 +403,12 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 .vf-slot-badge.badge-p5{background:#6d28d9;} .vf-slot-badge.badge-p6{background:#0e7490;}
 .vf-slot-badge.badge-p7{background:#be185d;} .vf-slot-badge.badge-p8{background:#374151;}
 .vf-slot-badge.badge-a1{background:#0f766e;}
+/* 两块提示词并排,横跨整张卡片,把左侧空白用起来 */
+.vf-prompt-pair{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;margin-top:4px;}
+@media (max-width:900px){.vf-prompt-pair{grid-template-columns:1fr;}}
+.vf-prompt-box{min-width:0;display:flex;flex-direction:column;gap:6px;}
+.vf-prompt-box textarea{width:100%;resize:vertical;}
+.vf-final-input{font-family:ui-monospace,monospace;font-size:12px;line-height:1.6;}
 .vf-label-input{flex:1;min-width:120px;max-width:420px;font:inherit;font-size:13px;font-weight:600;padding:2px 6px;border-radius:6px;border:1px solid var(--dsw-alias-border-l3,#d8dee7);background:var(--dsw-specific-input-major,transparent);color:inherit;}
 .vf-label-input:focus{outline:none;border-color:var(--dsw-alias-state-business-primary,#2f6fed);}
 .vf-card[data-state="approved"]{border-color:var(--dsw-alias-state-success-primary,#2e7d32);}
@@ -1420,62 +1426,6 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 								h("span", { className: "vf-hint" }, `${t("beat")} · ${t("beatHint")}`),
 								field("beat", draft.beat ?? "", 2),
 							),
-							// 编辑态才改和译:左栏可编辑,右栏英文只读对照
-							h(
-								"div",
-								{ className: "vf-prompt-col" },
-									h(
-										"div",
-										{ className: "vf-prompt-tag-row" },
-										h("span", { className: "vf-prompt-tag" }, `${t("draftPrompt")} · ${positive.length} 字`),
-										h("span", { className: "vf-menu-hint" }, t("mentionHint")),
-									),
-									item.cameraTag
-										? h("div", { className: "vf-camtag", title: t("cameraTagHint") }, item.cameraTag, h("span", { className: "vf-menu-hint" }, ` ${t("autoTag")}`))
-										: null,
-									h(MentionField, {
-										value: positive,
-										rows: 9,
-										entities,
-										onChange: (next) => onDraftChange(shot.id, { prompt: { ...(draft.prompt ?? {}), positive: next } }),
-									}),
-									h("span", { className: "vf-hint" }, t("dialogueInlineHint")),
-								),
-							h(
-								"div",
-								{ className: "vf-col2" },
-								h(
-									"div",
-									{ className: "vf-prompt-tag-row" },
-									h("span", { className: "vf-prompt-tag" }, t("finalPrompt")),
-									h(
-										"button",
-										{
-											className: "vf-btn",
-											type: "button",
-											disabled: busy || building || !positive.trim(),
-											title: t("draftHint"),
-											onClick: async () => {
-												setBuilding(true);
-												try {
-													await onBuildPrompt(shot);
-												} finally {
-													setBuilding(false);
-												}
-											},
-										},
-										building ? t("building") : positive && shot.prompt?.final ? t("rebuildPrompt") : t("buildPrompt"),
-									),
-								),
-								h("div", { className: "vf-hint" }, t("draftHint")),
-								h("textarea", {
-									rows: 10,
-									value: draft.prompt?.final ?? "",
-									placeholder: t("finalEmpty"),
-									"aria-label": t("finalPrompt"),
-									onChange: (e) => onDraftChange(shot.id, { prompt: { ...(draft.prompt ?? {}), final: e.target.value } }),
-								}),
-							),
 							h(
 								"div",
 								{ className: "vf-col2" },
@@ -1645,6 +1595,67 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 							),
 						),
 
+				draft
+					? h(
+							"div",
+							{ className: "vf-prompt-pair" },
+							// 左:我的人话草稿(带 @ 素材)
+							h(
+								"div",
+								{ className: "vf-prompt-box" },
+								h(
+									"div",
+									{ className: "vf-prompt-tag-row" },
+									h("span", { className: "vf-prompt-tag" }, `${t("draftPrompt")} · ${positive.length} 字`),
+									h("span", { className: "vf-menu-hint" }, t("mentionHint")),
+								),
+								h(MentionField, {
+									value: positive,
+									rows: 12,
+									entities,
+									onChange: (next) => onDraftChange(shot.id, { prompt: { ...(draft.prompt ?? {}), positive: next } }),
+								}),
+								h("span", { className: "vf-hint" }, t("dialogueInlineHint")),
+							),
+							// 右:AI 按六段法则改写的最终提示词,可手改
+							h(
+								"div",
+								{ className: "vf-prompt-box" },
+								h(
+									"div",
+									{ className: "vf-prompt-tag-row" },
+									h("span", { className: "vf-prompt-tag" }, t("finalPrompt")),
+									h(
+										"button",
+										{
+											className: "vf-btn",
+											type: "button",
+											disabled: busy || building || !positive.trim(),
+											title: t("draftHint"),
+											onClick: async () => {
+												setBuilding(true);
+												try {
+													await onBuildPrompt(shot);
+												} finally {
+													setBuilding(false);
+												}
+											},
+										},
+										building ? t("building") : shot.prompt?.final ? t("rebuildPrompt") : t("buildPrompt"),
+									),
+								),
+								h("textarea", {
+									className: "vf-final-input",
+									rows: 12,
+									value: draft.prompt?.final ?? "",
+									placeholder: t("finalEmpty"),
+									"aria-label": t("finalPrompt"),
+									onChange: (e) => onDraftChange(shot.id, { prompt: { ...(draft.prompt ?? {}), final: e.target.value } }),
+								}),
+								h("span", { className: "vf-hint" }, t("draftHint")),
+							),
+						)
+					: null,
 				!draft && trimOpen ? h(TrimRow, { item, onTrim, disabled: busy }) : null,
 				versionOpen
 					? h(
