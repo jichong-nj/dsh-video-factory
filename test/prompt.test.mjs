@@ -286,6 +286,13 @@ await test("小窗问答:模型可以调 video_shot_patch 改分镜,再给结论
 	assert.match(out.text, /已把草稿改/);
 });
 
+await test("小窗要用的方法一个都不能少(防误删)", () => {
+	const svc = new VideoService({ root, git: false, llm, defaultModel: () => ({ provider: "fake", model: "m" }), logger: { warn() {} } });
+	for (const name of ["chatOpen", "chatSend", "chatRead", "chatProbe", "patchShot", "notePanelTool", "syncRefsFromText"]) {
+		assert.equal(typeof svc[name], "function", `缺方法:${name}`);
+	}
+});
+
 console.log("\nprompt:");
 for (const line of results) console.log(line);
 console.log(`prompt: ${results.filter((l) => l.startsWith("  ✓")).length} 项`);
