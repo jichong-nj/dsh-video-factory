@@ -321,6 +321,14 @@ test("小窗有新消息时自动滚到底", () => {
 	assert.match(src, /\[messages, busy, open\]/, "新消息、思考中、展开都要触发");
 });
 
+test("小窗有联网模式:默认关闭联网", () => {
+	const src = fs.readFileSync(path.join(import.meta.dirname, "..", "client.js"), "utf8");
+	assert.match(src, /searchModeGet/, "要读当前模式");
+	assert.match(src, /searchModeSet/, "要能改模式");
+	assert.match(src, /"关闭联网"/, "下拉要有三档");
+	assert.match(src, /mode !== "off"[\s\S]{0,120}searchModeSet\(opened\.sessionId, "off"\)/, "默认把它设成关闭");
+});
+
 test("版本弹窗能查看该版的调用请求", () => {
 	const { RequestPanel } = plugin.__test;
 	assert.equal(typeof RequestPanel, "function");

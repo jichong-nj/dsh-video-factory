@@ -1300,6 +1300,43 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			const recorderRef = useRef(null);
 			const bodyRef = useRef(null);
 			const chunksRef = useRef([]);
+			const [sessionId, setSessionId] = useState("");
+			const [netMode, setNetMode] = useState("off");
+			const [netReady, setNetReady] = useState(false);
+			useEffect(() => {
+				if (!open) return;
+				let alive = true;
+				(async () => {
+					try {
+						const opened = await api("chat.open", { project: projectId });
+						if (!alive) return;
+						setSessionId(opened.sessionId);
+						const api2 = hostCtx?.remote?.webTools;
+						if (!api2?.searchModeGet) return;
+						setNetReady(true);
+						const view = await api2.searchModeGet(opened.sessionId);
+						const mode = view?.mode ?? "auto";
+						// 小窗默认关闭联网:它改的是数据,不需要查外部资料
+						if (mode !== "off") {
+							await api2.searchModeSet(opened.sessionId, "off").catch(() => {});
+							setNetMode("off");
+						} else setNetMode(mode);
+					} catch {
+						/* 联网模式拿不到就不显示这个下拉 */
+					}
+				})();
+				return () => {
+					alive = false;
+				};
+			}, [open, projectId]);
+			const changeNetMode = async (next) => {
+				setNetMode(next);
+				const api2 = hostCtx?.remote?.webTools;
+				if (!api2?.searchModeSet || !sessionId) return;
+				try {
+					await api2.searchModeSet(sessionId, next);
+				} catch {}
+			};
 			const [model, setModel] = useState(() => {
 				try { return JSON.parse(localStorage.getItem("vf-chat-model") || "null"); } catch { return null; }
 			});
@@ -1434,6 +1471,20 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 						},
 						h("option", { value: "" }, "默认模型"),
 					),
+					netReady
+						? h(
+								"select",
+								{
+									className: "vf-chat-select",
+									value: netMode,
+									title: "联网模式",
+									onChange: (e) => changeNetMode(e.target.value),
+								},
+								h("option", { value: "off" }, "关闭联网"),
+								h("option", { value: "auto" }, "智能联网"),
+								h("option", { value: "required" }, "始终联网"),
+							)
+						: null,
 					h("button", { className: "vf-chat-close", type: "button", title: "收起", onClick: () => setOpen(false) }, "×"),
 				),
 				h(
@@ -3147,6 +3198,9 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 
 		/* ───────── 项目列表 ───────── */
 
+		// apply() 里存一份,浮窗要用 remote 调的搜索模式命令
+		let hostCtx = null;
+
 		function View() {
 			const [projects, setProjects] = useState([]);
 			// 从侧栏点进来时,面板可能刚挂载:先把挂起的目标吃掉
@@ -3531,6 +3585,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 				/* 保留浏览器语言回退 */
 			}
 			// order 紧跟在「工作台」(-10)后面,让它出现在侧栏第二个位置,一眼能找到
+			hostCtx = ctx;
 			ctx.slots.inject("sidebar.panellist", () =>
 				ctx.slots.register({ name: "sidebar.panellist", id: "video-factory", order: -9, label: () => t("panel"), locale: NS }, PanelIcon),
 			);
