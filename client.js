@@ -1595,67 +1595,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 							),
 						),
 
-				draft
-					? h(
-							"div",
-							{ className: "vf-prompt-pair" },
-							// 左:我的人话草稿(带 @ 素材)
-							h(
-								"div",
-								{ className: "vf-prompt-box" },
-								h(
-									"div",
-									{ className: "vf-prompt-tag-row" },
-									h("span", { className: "vf-prompt-tag" }, `${t("draftPrompt")} · ${positive.length} 字`),
-									h("span", { className: "vf-menu-hint" }, t("mentionHint")),
-								),
-								h(MentionField, {
-									value: positive,
-									rows: 12,
-									entities,
-									onChange: (next) => onDraftChange(shot.id, { prompt: { ...(draft.prompt ?? {}), positive: next } }),
-								}),
-								h("span", { className: "vf-hint" }, t("dialogueInlineHint")),
-							),
-							// 右:AI 按六段法则改写的最终提示词,可手改
-							h(
-								"div",
-								{ className: "vf-prompt-box" },
-								h(
-									"div",
-									{ className: "vf-prompt-tag-row" },
-									h("span", { className: "vf-prompt-tag" }, t("finalPrompt")),
-									h(
-										"button",
-										{
-											className: "vf-btn",
-											type: "button",
-											disabled: busy || building || !positive.trim(),
-											title: t("draftHint"),
-											onClick: async () => {
-												setBuilding(true);
-												try {
-													await onBuildPrompt(shot);
-												} finally {
-													setBuilding(false);
-												}
-											},
-										},
-										building ? t("building") : shot.prompt?.final ? t("rebuildPrompt") : t("buildPrompt"),
-									),
-								),
-								h("textarea", {
-									className: "vf-final-input",
-									rows: 12,
-									value: draft.prompt?.final ?? "",
-									placeholder: t("finalEmpty"),
-									"aria-label": t("finalPrompt"),
-									onChange: (e) => onDraftChange(shot.id, { prompt: { ...(draft.prompt ?? {}), final: e.target.value } }),
-								}),
-								h("span", { className: "vf-hint" }, t("draftHint")),
-							),
-						)
-					: null,
+
 				!draft && trimOpen ? h(TrimRow, { item, onTrim, disabled: busy }) : null,
 				versionOpen
 					? h(
@@ -1756,6 +1696,68 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 						)
 					: null,
 				),
+
+				draft
+					? h(
+							"div",
+							{ className: "vf-prompt-pair" },
+							// 左:我的人话草稿(带 @ 素材)
+							h(
+								"div",
+								{ className: "vf-prompt-box" },
+								h(
+									"div",
+									{ className: "vf-prompt-tag-row" },
+									h("span", { className: "vf-prompt-tag" }, `${t("draftPrompt")} · ${positive.length} 字`),
+									h("span", { className: "vf-menu-hint" }, t("mentionHint")),
+								),
+								h(MentionField, {
+									value: positive,
+									rows: 12,
+									entities,
+									onChange: (next) => onDraftChange(shot.id, { prompt: { ...(draft.prompt ?? {}), positive: next } }),
+								}),
+								h("span", { className: "vf-hint" }, t("dialogueInlineHint")),
+							),
+							// 右:AI 按六段法则改写的最终提示词,可手改
+							h(
+								"div",
+								{ className: "vf-prompt-box" },
+								h(
+									"div",
+									{ className: "vf-prompt-tag-row" },
+									h("span", { className: "vf-prompt-tag" }, t("finalPrompt")),
+									h(
+										"button",
+										{
+											className: "vf-btn",
+											type: "button",
+											disabled: busy || building || !positive.trim(),
+											title: t("draftHint"),
+											onClick: async () => {
+												setBuilding(true);
+												try {
+													await onBuildPrompt(shot);
+												} finally {
+													setBuilding(false);
+												}
+											},
+										},
+										building ? t("building") : shot.prompt?.final ? t("rebuildPrompt") : t("buildPrompt"),
+									),
+								),
+								h("textarea", {
+									className: "vf-final-input",
+									rows: 12,
+									value: draft.prompt?.final ?? "",
+									placeholder: t("finalEmpty"),
+									"aria-label": t("finalPrompt"),
+									onChange: (e) => onDraftChange(shot.id, { prompt: { ...(draft.prompt ?? {}), final: e.target.value } }),
+								}),
+								h("span", { className: "vf-hint" }, t("draftHint")),
+							),
+						)
+					: null,
 			);
 		}
 

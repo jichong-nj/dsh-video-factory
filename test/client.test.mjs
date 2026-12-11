@@ -30,6 +30,15 @@ const React = {
 	Fragment: "Fragment",
 };
 
+const sourceCss = fs.readFileSync(path.join(import.meta.dirname, "..", "client.js"), "utf8");
+const sheetCss = (() => {
+	const raw = fs.readFileSync(path.join(import.meta.dirname, "..", "client.js"), "utf8");
+	const at = raw.indexOf("const CSS = `");
+	if (at < 0) return "";
+	const from = at + "const CSS = `".length;
+	const to = raw.indexOf("`;", from);
+	return raw.slice(from, to);
+})();
 const source = fs.readFileSync(path.join(import.meta.dirname, "..", "client.js"), "utf8");
 let factory = null;
 const windowStub = {
@@ -274,6 +283,9 @@ test("分镜卡片能真正渲染出来(防运行时白屏)", () => {
 	assert.match(editTree, /textarea/, "左栏是可编辑的提示词输入");
 	assert.match(editTree, /"编辑中"/, "编辑态要有标识");
 	assert.match(editTree, /vf-label-input/, "镜头名称在标题处就地编辑");
+	assert.match(editTree, /vf-prompt-pair/, "两块提示词要并排");
+	// 卡片是 260px + 1fr 的网格:提示词块必须带 grid-column:1/-1,否则左栏空白
+	assert.match(sourceCss, /\.vf-prompt-pair\{grid-column:1\/-1/);
 	assert.equal((editTree.match(/镜头名称/g) ?? []).length, 1, "编辑态只出现一处镜头名称");
 	assert.ok(!/▸ 展开|▾ 收起/.test(editTree), "编辑态不显示展开/收起");
 	assert.ok(!/翻译成英文|重新翻译/.test(editTree), "编辑态不再有翻译按钮");
