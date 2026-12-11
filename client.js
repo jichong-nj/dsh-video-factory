@@ -1297,10 +1297,17 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			const [busy, setBusy] = useState(false);
 			const [recording, setRecording] = useState(false);
 			const recorderRef = useRef(null);
+			const bodyRef = useRef(null);
 			const chunksRef = useRef([]);
 			const [model, setModel] = useState(() => {
 				try { return JSON.parse(localStorage.getItem("vf-chat-model") || "null"); } catch { return null; }
 			});
+
+			// 新消息、开始思考、展开面板时都滚到底:否则最新一条永远在折叠线下面
+			useEffect(() => {
+				const element = bodyRef.current;
+				if (element) element.scrollTop = element.scrollHeight;
+			}, [messages, busy, open]);
 
 			const send = async () => {
 				const text = input.trim();
@@ -1395,7 +1402,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 				),
 				h(
 					"div",
-					{ className: "vf-chat-body" },
+					{ className: "vf-chat-body", ref: bodyRef },
 					messages.length === 0
 						? h("div", { className: "vf-chat-empty" }, "问它这镜怎么改。现在还没有工具,它只能给建议。")
 						: messages.map((item, index) =>

@@ -314,6 +314,13 @@ test("分镜卡片能真正渲染出来(防运行时白屏)", () => {
 	assert.match(editTree, /"保存"|"保存方案"/, "编辑态有保存按钮");
 });
 
+test("小窗有新消息时自动滚到底", () => {
+	const src = fs.readFileSync(path.join(import.meta.dirname, "..", "client.js"), "utf8");
+	assert.match(src, /ref: bodyRef/, "消息区要挂 ref");
+	assert.match(src, /element\.scrollTop = element\.scrollHeight/, "要滚到底");
+	assert.match(src, /\[messages, busy, open\]/, "新消息、思考中、展开都要触发");
+});
+
 test("版本弹窗能查看该版的调用请求", () => {
 	const { RequestPanel } = plugin.__test;
 	assert.equal(typeof RequestPanel, "function");
