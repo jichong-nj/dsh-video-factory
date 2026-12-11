@@ -258,6 +258,34 @@ await test("video_shot_patch:不传字段是读,传了只改这些字段并给 d
 	assert.equal(out.shot.finalEn, "", "没传的字段保持原样");
 });
 
+await test("小窗问答:模型可以调 video_shot_patch 改分镜,再给结论", async () => {
+	const root8 = fs.mkdtempSync(path.join(os.tmpdir(), "vwb-chat-"));
+	let round = 0;
+	const llm2 = {
+		stream({ messages }) {
+			round += 1;
+			const text =
+				round === 1
+					? JSON.stringify({ tool: "video_shot_patch", args: { shot: "s0001", positive: "他躲到椅子后面" } })
+					: "已把草稿改成他躲到椅子后面。";
+			return (async function* () {
+				yield { type: "text-delta", text };
+				yield { type: "finish", reason: { kind: "stop" } };
+			})();
+		},
+	};
+	const svc = new VideoService({ root: root8, git: false, llm: llm2, defaultModel: () => ({ provider: "fake", model: "m" }), logger: { warn() {} } });
+	const proj = await svc.createProject({ name: "chat", aspect: "16:9" });
+	await svc.upsertShot(proj.id, { label: "镜头1", prompt: { positive: "旧草稿" } });
+	const sid = svc.store.listShots(svc.store.resolveProject(proj.id))[0].id;
+	const out = await svc.askChat(proj.id, { messages: [{ role: "user", text: "让他躲起来" }] });
+	assert.equal(out.toolCalls.length, 1, "应该调了一次工具");
+	assert.deepEqual(out.toolCalls[0].result.changed.map((item) => item.field), ["positive"]);
+	const saved = svc.store.getShot(svc.store.resolveProject(proj.id), sid);
+	assert.equal(saved.prompt.positive, "他躲到椅子后面", "工具真的写进了数据");
+	assert.match(out.text, /已把草稿改/);
+});
+
 console.log("\nprompt:");
 for (const line of results) console.log(line);
 console.log(`prompt: ${results.filter((l) => l.startsWith("  ✓")).length} 项`);

@@ -431,6 +431,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 .vf-chat-msg{max-width:88%;padding:7px 10px;border-radius:12px;font-size:12.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word;}
 .vf-chat-msg.user{align-self:flex-end;background:var(--dsw-alias-state-business-primary,#2f6fed);color:#fff;}
 .vf-chat-msg.assistant{align-self:flex-start;background:var(--dsw-alias-bg-layer-2,#f1f5f9);color:inherit;}
+.vf-chat-tool{align-self:flex-start;font-size:11px;color:var(--dsw-alias-label-secondary,#64748b);background:var(--dsw-alias-bg-layer-2,#f1f5f9);border-radius:8px;padding:4px 8px;max-width:92%;}
 .vf-chat-msg.error{align-self:center;background:#fef2f2;color:#b91c1c;font-size:11.5px;}
 .vf-chat-composer{display:flex;align-items:flex-end;gap:6px;padding:8px;border-top:1px solid var(--dsw-alias-border-l2,#eef2f7);}
 .vf-chat-input{flex:1;resize:none;font:inherit;font-size:12.5px;line-height:1.5;padding:8px 12px;border-radius:16px;border:1px solid var(--dsw-alias-border-l3,#cbd5e1);background:var(--dsw-specific-input-major,transparent);color:inherit;outline:none;}
@@ -1318,7 +1319,11 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 				setBusy(true);
 				try {
 					const out = await api("chat.ask", { project: projectId, messages: next, model: model ?? undefined });
-					setMessages([...next, { role: "assistant", text: out.text || "(空回答)" }]);
+					const calls = (out.toolCalls ?? []).map((call) => ({
+						role: "tool",
+						text: `${call.name} ${Object.keys(call.args ?? {}).filter((key) => key !== "project").map((key) => `${key}=${String(call.args[key]).slice(0, 40)}`).join(" ")}${call.result?.error ? ` ✗ ${call.result.error}` : call.result?.changed?.length ? ` → 改了 ${call.result.changed.map((item) => item.field).join("/")}` : ""}`,
+					}));
+					setMessages([...next, ...calls, { role: "assistant", text: out.text || "(空回答)" }]);
 				} catch (e) {
 					setMessages([...next, { role: "error", text: String(e.message) }]);
 				} finally {
@@ -1404,9 +1409,11 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 					"div",
 					{ className: "vf-chat-body", ref: bodyRef },
 					messages.length === 0
-						? h("div", { className: "vf-chat-empty" }, "问它这镜怎么改。现在还没有工具,它只能给建议。")
+						? h("div", { className: "vf-chat-empty" }, "问它这镜怎么改。它能读这一镜、改草稿、换参考图。")
 						: messages.map((item, index) =>
-								h("div", { className: `vf-chat-msg ${item.role}`, key: index }, item.text),
+								item.role === "tool"
+									? h("div", { className: "vf-chat-tool", key: index }, `🔧 ${item.text}`)
+									: h("div", { className: `vf-chat-msg ${item.role}`, key: index }, item.text),
 							),
 					busy ? h("div", { className: "vf-chat-msg assistant" }, "思考中…") : null,
 				),
