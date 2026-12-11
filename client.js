@@ -403,6 +403,8 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 .vf-slot-badge.badge-p5{background:#6d28d9;} .vf-slot-badge.badge-p6{background:#0e7490;}
 .vf-slot-badge.badge-p7{background:#be185d;} .vf-slot-badge.badge-p8{background:#374151;}
 .vf-slot-badge.badge-a1{background:#0f766e;}
+.vf-label-input{flex:1;min-width:120px;max-width:420px;font:inherit;font-size:13px;font-weight:600;padding:2px 6px;border-radius:6px;border:1px solid var(--dsw-alias-border-l3,#d8dee7);background:var(--dsw-specific-input-major,transparent);color:inherit;}
+.vf-label-input:focus{outline:none;border-color:var(--dsw-alias-state-business-primary,#2f6fed);}
 .vf-card[data-state="approved"]{border-color:var(--dsw-alias-state-success-primary,#2e7d32);}
 .vf-card video,.vf-card .ph{width:100%;max-height:300px;object-fit:contain;background:#000;border-radius:6px;}
 .vf-card textarea{font:inherit;font-size:var(--dsw-font-xxs-12-font-size,12px);padding:6px 8px;border-radius:var(--dsw-radius-sm,6px);border:1px solid var(--dsw-alias-border-l3,#ddd);background:var(--dsw-specific-input-major,transparent);color:inherit;width:100%;resize:vertical;}
@@ -1374,7 +1376,16 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 					"div",
 					{ className: "vf-row" },
 					h("span", { className: "vf-id" }, shot.id),
-					h("span", { className: "vf-label" }, shot.label || shot.beat || "—"),
+					draft
+						? h("input", {
+								className: "vf-label-input",
+								type: "text",
+								value: draft.label ?? shot.label ?? "",
+								placeholder: t("shotNamePlaceholder"),
+								"aria-label": t("shotName"),
+								onChange: (e) => onDraftChange(shot.id, { label: e.target.value }),
+							})
+						: h("span", { className: "vf-label" }, shot.label || shot.beat || "—"),
 					h("span", { className: "vf-spacer" }),
 					outline ? h("span", { className: "vf-badge warn" }, t("outlineBadge")) : null,
 					(shot.dialogue?.length ?? 0) > 0 && /["\u201c\u300c][^"\u201d\u300d]{2,}["\u201d\u300d]/.test(positive)
@@ -1404,14 +1415,6 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 							h(
 								"div",
 								{ className: "vf-col2" },
-								h("span", { className: "vf-hint" }, t("shotName")),
-								h("input", {
-									type: "text",
-									value: draft.label ?? shot.label ?? "",
-									placeholder: t("shotNamePlaceholder"),
-									"aria-label": t("shotName"),
-									onChange: (e) => onDraftChange(shot.id, { label: e.target.value }),
-								}),
 								h("span", { className: "vf-hint" }, `${t("beat")} · ${t("beatHint")}`),
 								field("beat", draft.beat ?? "", 2),
 							),

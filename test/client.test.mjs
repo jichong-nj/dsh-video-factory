@@ -273,6 +273,8 @@ test("分镜卡片能真正渲染出来(防运行时白屏)", () => {
 	assert.ok(!/vf-prompt-cols/.test(editTree), "编辑态不再分左右两栏");
 	assert.match(editTree, /textarea/, "左栏是可编辑的提示词输入");
 	assert.match(editTree, /"编辑中"/, "编辑态要有标识");
+	assert.match(editTree, /vf-label-input/, "镜头名称在标题处就地编辑");
+	assert.equal((editTree.match(/镜头名称/g) ?? []).length, 1, "编辑态只出现一处镜头名称");
 	assert.ok(!/▸ 展开|▾ 收起/.test(editTree), "编辑态不显示展开/收起");
 	assert.ok(!/翻译成英文|重新翻译/.test(editTree), "编辑态不再有翻译按钮");
 	assert.ok(!/<Subject 1> is Sisi/.test(editTree), "编辑态不再显示英文定稿");
