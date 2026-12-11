@@ -261,7 +261,8 @@ test("分镜卡片能真正渲染出来(防运行时白屏)", () => {
 	assert.match(enTree, /"编辑"/, "展开态给出编辑入口");
 	assert.match(folded, /"编辑"/, "收起时也能直接进编辑");
 	const noEnTree = JSON.stringify(ShotCard({ ...props, item: baseItem, initialOpen: true }));
-	assert.match(noEnTree, /vf-prompt-col/, "中文提示词单栏显示");
+	assert.match(noEnTree, /vf-card-form/, "只读态也走同一套表单布局");
+	assert.match(noEnTree, /vf-box/, "只读态用同样的盒子显示内容");
 	assert.ok(!/尚未翻译/.test(noEnTree), "英文栏删除后不该再有未翻译占位");
 
 	// 编辑态才是改和译的地方:左栏可编辑,右栏英文只读,翻译按钮在右栏标题旁
@@ -279,7 +280,7 @@ test("分镜卡片能真正渲染出来(防运行时白屏)", () => {
 	const editTree = JSON.stringify(editView);
 	// 结构:提示词块和底部按钮必须挂在卡片上(挂在右栏里会让左栏留白、按钮不居中)
 	const directKids = (editView.children ?? []).map((child) => child?.props?.className ?? child?.type);
-	assert.ok(directKids.includes("vf-prompt-pair"), "提示词块是卡片级子元素");
+	assert.ok(directKids.includes("vf-card-form"), "表单整体是卡片级子元素");
 	assert.ok(directKids.includes("vf-save-row"), "保存按钮是卡片级子元素");
 	assert.ok(!/\[Medium Shot \+ Slow Dolly In\]/.test(editTree), "编辑页不再显示景别/运镜标签");
 	assert.ok(!/vf-prompt-cols/.test(editTree), "编辑态不再分左右两栏");
@@ -287,6 +288,7 @@ test("分镜卡片能真正渲染出来(防运行时白屏)", () => {
 	assert.match(editTree, /"编辑中"/, "编辑态要有标识");
 	assert.match(editTree, /vf-label-input/, "镜头名称在标题处就地编辑");
 	assert.match(editTree, /vf-prompt-pair/, "两块提示词要并排");
+	assert.match(sourceCss, /\.vf-card-form\{grid-column:1\/-1/, "表单要跨整卡");
 	// 最终提示词上方的中/英页签,默认看中文
 	assert.match(editTree, /vf-tabs-inline/, "要有中英切换页签");
 	// 旧流程只生成过中文时,英文页要给出可操作提示,而不是一句「还没生成」

@@ -409,6 +409,14 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 @media (max-width:900px){.vf-meta-pair{grid-template-columns:1fr;}}
 .vf-meta-box{display:flex;flex-direction:column;gap:4px;min-width:0;}
 .vf-meta-box textarea{flex:1;min-height:72px;resize:vertical;}
+/* 只读态用同样的盒子,只是不能改 */
+.vf-box{border:1px solid var(--dsw-alias-border-l3,#ddd);border-radius:var(--dsw-radius-sm,6px);background:var(--dsw-specific-input-major,transparent);padding:6px 8px;font-size:12px;line-height:1.7;white-space:pre-wrap;overflow:auto;word-break:break-word;color:inherit;}
+.vf-prompt-box .vf-box{flex:1;min-height:220px;}
+.vf-meta-box .vf-box{min-height:72px;}
+.vf-box.single{min-height:0;padding:4px 8px;}
+.vf-box.mono{font-family:ui-monospace,monospace;font-size:12px;}
+.vf-card-form{grid-column:1/-1;display:flex;flex-direction:column;gap:10px;}
+
 /* 保存/放弃钉在整张卡片最底部,居中 */
 .vf-save-row{grid-column:1/-1;display:flex;justify-content:center;gap:12px;padding:10px 0 4px;border-top:1px solid var(--dsw-alias-border-l2,#eef2f7);}
 .vf-prompt-pair{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch;margin-top:4px;}
@@ -1434,22 +1442,6 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 
 				h(RefSlots, { project, slots: shot.slots }),
 
-				draft
-					? null
-: h(React.Fragment, null,
-							shot.beat ? h("div", { className: "vf-beat" }, shot.beat) : null,
-							// 展开只读:有最终提示词就显示它,否则显示草稿
-							open ? h(
-								"div",
-								{ className: "vf-prompt-col" },
-								h("div", { className: "vf-prompt-tag" }, String(shot.prompt?.final ?? "").trim() ? t("finalPrompt") : t("draftPrompt")),
-								item.cameraTag
-									? h("div", { className: "vf-camtag", title: t("cameraTagHint") }, item.cameraTag, h("span", { className: "vf-menu-hint" }, ` ${t("autoTag")}`))
-									: null,
-								h("div", { className: "vf-prompt" }, (String(shot.prompt?.final ?? "").trim() || positive || t("needPrompt"))),
-							) : null,
-						),
-
 				h(
 					"div",
 					{ className: "vf-row" },
@@ -1683,130 +1675,141 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 					: null,
 				),
 
-				draft
-					? h(React.Fragment, null,
-						// 剧情摘要(左)与避免(右)等高等宽;时长放在剧情下面
-						h(
-							"div",
-							{ className: "vf-meta-pair" },
-							h(
-								"div",
-								{ className: "vf-meta-box" },
-								h("span", { className: "vf-hint" }, `${t("beat")} · ${t("beatHint")}`),
-								field("beat", draft.beat ?? "", 4),
-								h("span", { className: "vf-hint" }, t("duration")),
-								h("input", {
-									type: "number",
-									step: "0.5",
-									min: "0.5",
-									value: draft.duration ?? 5,
-									"aria-label": t("duration"),
-									onChange: (e) => onDraftChange(shot.id, { duration: e.target.value }),
-								}),
-							),
-							h(
-								"div",
-								{ className: "vf-meta-box" },
-								h("span", { className: "vf-hint" }, t("negative")),
-								field("negative", draft.prompt?.negative ?? "", 6),
-							),
-						),
-						)
-					: null,
-
-				draft
+				draft || open
 					? h(
 							"div",
-							{ className: "vf-prompt-pair" },
-							// 左:我的人话草稿(带 @ 素材)
+							{ className: "vf-card-form" },
+							// 剧情摘要(左)与避免(右)等高等宽;时长在剧情下面
 							h(
 								"div",
-								{ className: "vf-prompt-box" },
+								{ className: "vf-meta-pair" },
 								h(
 									"div",
-									{ className: "vf-prompt-tag-row" },
-									h("span", { className: "vf-prompt-tag" }, `${t("draftPrompt")} · ${positive.length} 字`),
-									h("span", { className: "vf-menu-hint" }, t("mentionHint")),
+									{ className: "vf-meta-box" },
+									h("span", { className: "vf-hint" }, `${t("beat")} · ${t("beatHint")}`),
+									draft ? field("beat", draft.beat ?? "", 4) : h("div", { className: "vf-box" }, shot.beat || "—"),
+									h("span", { className: "vf-hint" }, t("duration")),
+									draft
+										? h("input", {
+												type: "number",
+												step: "0.5",
+												min: "0.5",
+												value: draft.duration ?? 5,
+												"aria-label": t("duration"),
+												onChange: (e) => onDraftChange(shot.id, { duration: e.target.value }),
+											})
+										: h("div", { className: "vf-box single" }, `${shot.shot?.duration ?? 5} 秒`),
 								),
-								h(MentionField, {
-									value: positive,
-									rows: 12,
-									entities,
-									onChange: (next) => onDraftChange(shot.id, { prompt: { ...(draft.prompt ?? {}), positive: next } }),
-								}),
-								h("span", { className: "vf-hint" }, t("dialogueInlineHint")),
-							),
-							// 右:AI 按六段法则改写的最终提示词,可手改
-							h(
-								"div",
-								{ className: "vf-prompt-box" },
 								h(
 									"div",
-									{ className: "vf-prompt-tag-row" },
+									{ className: "vf-meta-box" },
+									h("span", { className: "vf-hint" }, t("negative")),
+									draft ? field("negative", draft.prompt?.negative ?? "", 6) : h("div", { className: "vf-box" }, shot.prompt?.negative || "—"),
+								),
+							),
+							h(
+								"div",
+								{ className: "vf-prompt-pair" },
+								// 左:我的人话草稿(带 @ 素材)
+								h(
+									"div",
+									{ className: "vf-prompt-box" },
 									h(
 										"div",
-										{ className: "vf-tabs-inline", role: "tablist" },
-										h(
-											"button",
-											{
-												className: finalTab === "zh" ? "vf-tab-inline on" : "vf-tab-inline",
-												type: "button",
-												role: "tab",
-												"aria-selected": finalTab === "zh",
-												onClick: () => setFinalTab("zh"),
-											},
-											t("tabZh"),
-										),
-										h(
-											"button",
-											{
-												className: finalTab === "en" ? "vf-tab-inline on" : "vf-tab-inline",
-												type: "button",
-												role: "tab",
-												"aria-selected": finalTab === "en",
-												onClick: () => setFinalTab("en"),
-											},
-											t("tabEn"),
-										),
+										{ className: "vf-prompt-tag-row" },
+										h("span", { className: "vf-prompt-tag" }, `${t("draftPrompt")} · ${positive.length} 字`),
+										draft ? h("span", { className: "vf-menu-hint" }, t("mentionHint")) : null,
 									),
-									h(
-										"button",
-										{
-											className: "vf-btn",
-											type: "button",
-											disabled: busy || building || !positive.trim(),
-											title: t("draftHint"),
-											onClick: async () => {
-												setBuilding(true);
-												try {
-													await onBuildPrompt(shot);
-												} finally {
-													setBuilding(false);
-												}
-											},
-										},
-										building ? t("building") : draft.prompt?.finalEn || draft.prompt?.final ? t("rebuildPrompt") : t("buildPrompt"),
-									),
+									draft
+										? h(MentionField, {
+												value: positive,
+												rows: 12,
+												entities,
+												onChange: (next) => onDraftChange(shot.id, { prompt: { ...(draft.prompt ?? {}), positive: next } }),
+											})
+										: h("div", { className: "vf-box" }, positive || t("needPrompt")),
+									h("span", { className: "vf-hint" }, t("dialogueInlineHint")),
 								),
-								h("textarea", {
-									className: "vf-final-input",
-									rows: 12,
-									value: (finalTab === "zh" ? draft.prompt?.final : draft.prompt?.finalEn) ?? "",
-									placeholder:
-										finalTab === "zh"
-											? draft.prompt?.finalEn && !draft.prompt?.final
-												? t("finalZhMissing")
-												: t("finalEmpty")
-											: draft.prompt?.final
-												? t("finalEnMissing")
-												: t("finalEmptyEn"),
-									"aria-label": finalTab === "zh" ? t("finalPrompt") : t("finalPromptEn"),
-									onChange: (e) =>
-										onDraftChange(shot.id, {
-											prompt: { ...(draft.prompt ?? {}), [finalTab === "zh" ? "final" : "finalEn"]: e.target.value },
-										}),
-								}),
-								h("span", { className: "vf-hint" }, t("draftHint")),
+								// 右:最终提示词(中/英切换),编辑态可改可生成
+								h(
+									"div",
+									{ className: "vf-prompt-box" },
+									h(
+										"div",
+										{ className: "vf-prompt-tag-row" },
+										h(
+											"div",
+											{ className: "vf-tabs-inline", role: "tablist" },
+											h(
+												"button",
+												{
+													className: finalTab === "zh" ? "vf-tab-inline on" : "vf-tab-inline",
+													type: "button",
+													role: "tab",
+													"aria-selected": finalTab === "zh",
+													onClick: () => setFinalTab("zh"),
+												},
+												t("tabZh"),
+											),
+											h(
+												"button",
+												{
+													className: finalTab === "en" ? "vf-tab-inline on" : "vf-tab-inline",
+													type: "button",
+													role: "tab",
+													"aria-selected": finalTab === "en",
+													onClick: () => setFinalTab("en"),
+												},
+												t("tabEn"),
+											),
+										),
+										draft
+											? h(
+													"button",
+													{
+														className: "vf-btn",
+														type: "button",
+														disabled: busy || building || !positive.trim(),
+														title: t("draftHint"),
+														onClick: async () => {
+															setBuilding(true);
+															try {
+																await onBuildPrompt(shot);
+															} finally {
+																setBuilding(false);
+															}
+														},
+													},
+													building ? t("building") : draft.prompt?.finalEn || draft.prompt?.final ? t("rebuildPrompt") : t("buildPrompt"),
+												)
+											: null,
+									),
+									draft
+										? h("textarea", {
+												className: "vf-final-input",
+												rows: 12,
+												value: (finalTab === "zh" ? draft.prompt?.final : draft.prompt?.finalEn) ?? "",
+												placeholder:
+													finalTab === "zh"
+														? draft.prompt?.finalEn && !draft.prompt?.final
+															? t("finalZhMissing")
+															: t("finalEmpty")
+														: draft.prompt?.final
+															? t("finalEnMissing")
+															: t("finalEmptyEn"),
+												"aria-label": finalTab === "zh" ? t("finalPrompt") : t("finalPromptEn"),
+												onChange: (e) =>
+													onDraftChange(shot.id, {
+														prompt: { ...(draft.prompt ?? {}), [finalTab === "zh" ? "final" : "finalEn"]: e.target.value },
+													}),
+											})
+										: h(
+												"div",
+												{ className: "vf-box mono" },
+												(finalTab === "zh" ? shot.prompt?.final : shot.prompt?.finalEn) || (finalTab === "zh" ? t("finalEmpty") : t("finalEmptyEn")),
+											),
+									h("span", { className: "vf-hint" }, t("draftHint")),
+								),
 							),
 						)
 					: null,
