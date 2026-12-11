@@ -1376,18 +1376,23 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 						return;
 					}
 					let merged = next;
-					for (let i = 0; i < 40; i += 1) {
-						await new Promise((resolve) => setTimeout(resolve, 1500));
+					for (let i = 0; i < 60; i += 1) {
+						await new Promise((resolve) => setTimeout(resolve, 800));
 						const out = await api("chat.read", { project: projectId }).catch(() => null);
 						if (!out) break;
 						const actions = (out.actions ?? [])
 							.filter((entry) => entry.at >= startedAt)
 							.map((entry) => ({ role: "tool", text: entry.text }));
-						const replies = (out.messages ?? []).map((entry) => ({ role: entry.role, text: entry.text }));
+						// 只取本轮:从服务端记录里找到我这条消息之后的内容,别把历史整段倒出来
+						const all = out.messages ?? [];
+						const at = all.map((entry) => entry.text).lastIndexOf(text);
+						const replies = (at >= 0 ? all.slice(at + 1) : all.slice(-2))
+							.filter((entry) => entry.role === "assistant")
+							.map((entry) => ({ role: "assistant", text: entry.text }));
 						merged = [...next, ...actions, ...replies];
 						setMessages(merged);
 						onChanged?.();
-						if (replies.some((entry) => entry.role === "assistant")) break;
+						if (replies.length > 0) break;
 					}
 					if (!merged.some((entry) => entry.role === "assistant")) {
 						setMessages([...merged, { role: "error", text: "已交给 agent,但还没拿到文字回复;数据若已改动,分镜列表会自动刷新。" }]);
