@@ -62,7 +62,7 @@ window.__ModuleLoader__.load({
 			modelReady: "模型:{model}", modelNone: "没有可用模型",
 			shooting: "分镜", shot: "分镜", addShot: "新建分镜", emptyShots: "还没有分镜。可以先「一键生成分镜」,或在对话里让我按剧本拆。",
 			beat: "剧情摘要", beatHint: "不进提示词;写作时作为依据,也会用来匹配出场角色", prompt: "提示词", duration: "时长(秒)", recipe: "工作流", firstFrame: "首帧", lastFrame: "尾帧",
-			promptZh: "中文提示词", promptEn: "英文定稿", words: "词", translate: "翻译成英文", retranslate: "重新翻译", translating: "翻译中…", notTranslated: "尚未翻译", playVoice: "试听", building: "正在按六段结构改写", built: "最终提示词已生成", buildFailed: "生成最终提示词失败", finalPrompt: "最终提示词（给模型）", draftPrompt: "我的提示词（人话）", draftHint: "写细节、动作、情绪,用 @ 引用素材;最终提示词由 AI 按 H3 六段法则改写。", buildPrompt: "生成最终提示词", rebuildPrompt: "重新生成", finalEmpty: "还没生成,点上面的按钮",
+			promptZh: "中文提示词", promptEn: "英文定稿", words: "词", translate: "翻译成英文", retranslate: "重新翻译", translating: "翻译中…", notTranslated: "尚未翻译", playVoice: "试听", tabZh: "中文", tabEn: "英文", finalEmptyEn: "还没生成,英文是真正提交给模型的版本", finalPromptEn: "最终提示词(英文,提交用)", building: "正在按六段结构改写", built: "最终提示词已生成", buildFailed: "生成最终提示词失败", finalPrompt: "最终提示词（给模型）", draftPrompt: "我的提示词（人话）", draftHint: "写细节、动作、情绪,用 @ 引用素材;最终提示词由 AI 按 H3 六段法则改写。", buildPrompt: "生成最终提示词", rebuildPrompt: "重新生成", finalEmpty: "还没生成,点上面的按钮",
 			expand: "展开", collapse: "收起", expandHint: "展开看中英文提示词", collapseHint: "收起,只看标题和操作",
 			translateHint: "把这一镜最终提交的中文提示词整段译成英文:标记与台词逐字保留,台词不翻译。定稿后渲染优先用英文。",
 			enStale: "中文改过了,英文定稿已过期", enSaved: "已生成英文定稿", enFailed: "翻译失败",
@@ -134,7 +134,7 @@ window.__ModuleLoader__.load({
 			modelReady: "Model: {model}", modelNone: "No model available",
 			shooting: "Shots", shot: "Shot", addShot: "Add shot", emptyShots: "No shots yet. Generate a storyboard, or ask the agent to split the script.",
 			beat: "Story beat", beatHint: "Not sent to the prompt — it guides writing and character matching", prompt: "Prompt", duration: "Duration (s)", recipe: "Workflow", firstFrame: "First frame", lastFrame: "Last frame",
-			promptZh: "Chinese prompt", promptEn: "English final", words: "words", translate: "Translate to English", retranslate: "Re-translate", translating: "Translating…", notTranslated: "Not translated yet", playVoice: "Preview", building: "Rewriting into the six sections", built: "Final prompt saved", buildFailed: "Failed to build the final prompt", finalPrompt: "Final prompt (for the model)", draftPrompt: "My prompt (plain words)", draftHint: "Write details, actions, feelings; @ references assets. AI rewrites it into H3 six sections.", buildPrompt: "Build final prompt", rebuildPrompt: "Rebuild", finalEmpty: "Not built yet — use the button above",
+			promptZh: "Chinese prompt", promptEn: "English final", words: "words", translate: "Translate to English", retranslate: "Re-translate", translating: "Translating…", notTranslated: "Not translated yet", playVoice: "Preview", tabZh: "中文", tabEn: "English", finalEmptyEn: "Not built yet — English is what gets submitted", finalPromptEn: "Final prompt (English, submitted)", building: "Rewriting into the six sections", built: "Final prompt saved", buildFailed: "Failed to build the final prompt", finalPrompt: "Final prompt (for the model)", draftPrompt: "My prompt (plain words)", draftHint: "Write details, actions, feelings; @ references assets. AI rewrites it into H3 six sections.", buildPrompt: "Build final prompt", rebuildPrompt: "Rebuild", finalEmpty: "Not built yet — use the button above",
 			expand: "Expand", collapse: "Collapse", expandHint: "Show the Chinese and English prompts", collapseHint: "Collapse to just the title and actions",
 			translateHint: "Translate this shot's final Chinese prompt as a whole: markers and dialogue stay byte for byte, dialogue is not translated. Rendering prefers the English final once saved.",
 			enStale: "Chinese changed — the English final is out of date", enSaved: "English final saved", enFailed: "Translation failed",
@@ -420,6 +420,9 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 .vf-prompt-box .vf-btn{font-size:11px;line-height:1;padding:0 10px;height:24px;flex:none;}
 .vf-prompt-box textarea{flex:1;min-height:220px;}
 .vf-prompt-box textarea{width:100%;resize:vertical;}
+.vf-tabs-inline{display:flex;gap:4px;margin-right:auto;}
+.vf-tab-inline{font:inherit;font-size:11px;padding:3px 10px;border-radius:999px;border:1px solid var(--dsw-alias-border-l3,#e2e8f0);background:transparent;color:var(--dsw-alias-label-secondary,#64748b);cursor:pointer;}
+.vf-tab-inline.on{background:var(--dsw-alias-state-business-primary,#2f6fed);border-color:transparent;color:#fff;}
 .vf-final-input{font-family:ui-monospace,monospace;font-size:12px;line-height:1.6;}
 .vf-label-input{flex:1;min-width:120px;max-width:420px;font:inherit;font-size:13px;font-weight:600;padding:2px 6px;border-radius:6px;border:1px solid var(--dsw-alias-border-l3,#d8dee7);background:var(--dsw-specific-input-major,transparent);color:inherit;}
 .vf-label-input:focus{outline:none;border-color:var(--dsw-alias-state-business-primary,#2f6fed);}
@@ -1289,6 +1292,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			const [open, setOpen] = useState(initialOpen === true);
 			const [translating, setTranslating] = useState(false);
 			const [building, setBuilding] = useState(false);
+			const [finalTab, setFinalTab] = useState("zh"); // 默认看中文,英文是提交用的那版
 			const [trimOpen, setTrimOpen] = useState(false);
 			const [confirming, setConfirming] = useState(false);
 			const [versionOpen, setVersionOpen] = useState(false);
@@ -1739,7 +1743,32 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 								h(
 									"div",
 									{ className: "vf-prompt-tag-row" },
-									h("span", { className: "vf-prompt-tag" }, t("finalPrompt")),
+									h(
+										"div",
+										{ className: "vf-tabs-inline", role: "tablist" },
+										h(
+											"button",
+											{
+												className: finalTab === "zh" ? "vf-tab-inline on" : "vf-tab-inline",
+												type: "button",
+												role: "tab",
+												"aria-selected": finalTab === "zh",
+												onClick: () => setFinalTab("zh"),
+											},
+											t("tabZh"),
+										),
+										h(
+											"button",
+											{
+												className: finalTab === "en" ? "vf-tab-inline on" : "vf-tab-inline",
+												type: "button",
+												role: "tab",
+												"aria-selected": finalTab === "en",
+												onClick: () => setFinalTab("en"),
+											},
+											t("tabEn"),
+										),
+									),
 									h(
 										"button",
 										{
@@ -1756,16 +1785,19 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 												}
 											},
 										},
-										building ? t("building") : shot.prompt?.final ? t("rebuildPrompt") : t("buildPrompt"),
+										building ? t("building") : draft.prompt?.finalEn || draft.prompt?.final ? t("rebuildPrompt") : t("buildPrompt"),
 									),
 								),
 								h("textarea", {
 									className: "vf-final-input",
 									rows: 12,
-									value: draft.prompt?.final ?? "",
-									placeholder: t("finalEmpty"),
-									"aria-label": t("finalPrompt"),
-									onChange: (e) => onDraftChange(shot.id, { prompt: { ...(draft.prompt ?? {}), final: e.target.value } }),
+									value: (finalTab === "zh" ? draft.prompt?.final : draft.prompt?.finalEn) ?? "",
+									placeholder: finalTab === "zh" ? t("finalEmpty") : t("finalEmptyEn"),
+									"aria-label": finalTab === "zh" ? t("finalPrompt") : t("finalPromptEn"),
+									onChange: (e) =>
+										onDraftChange(shot.id, {
+											prompt: { ...(draft.prompt ?? {}), [finalTab === "zh" ? "final" : "finalEn"]: e.target.value },
+										}),
 								}),
 								h("span", { className: "vf-hint" }, t("draftHint")),
 							),
@@ -2074,7 +2106,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 						label: shot.label ?? "",
 						dialogue: (shot.dialogue ?? []).map((entry) => ({ ...entry })),
 						beat: shot.beat ?? "",
-						prompt: { positive: shot.prompt?.positive ?? "", negative: shot.prompt?.negative ?? "", positiveEn: shot.prompt?.positiveEn ?? "", final: shot.prompt?.final ?? "" },
+						prompt: { positive: shot.prompt?.positive ?? "", negative: shot.prompt?.negative ?? "", positiveEn: shot.prompt?.positiveEn ?? "", final: shot.prompt?.final ?? "", finalEn: shot.prompt?.finalEn ?? "" },
 						size: shot.shot?.size ?? "",
 						move: shot.shot?.move ?? "",
 						duration: shot.shot?.duration ?? 5,
@@ -2121,7 +2153,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 							label: draft.label,
 							dialogue: draft.dialogue ?? [],
 							beat: draft.beat,
-							prompt: { positive: draft.prompt?.positive ?? "", negative: draft.prompt?.negative ?? "", positiveEn: draft.prompt?.positiveEn ?? "", final: draft.prompt?.final ?? "" },
+							prompt: { positive: draft.prompt?.positive ?? "", negative: draft.prompt?.negative ?? "", positiveEn: draft.prompt?.positiveEn ?? "", final: draft.prompt?.final ?? "", finalEn: draft.prompt?.finalEn ?? "" },
 							size: draft.size,
 							move: draft.move,
 							duration: draft.duration,
@@ -2406,7 +2438,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 					setDrafts((list) => {
 						const draft = list[shot.id];
 						if (!draft) return list;
-						return { ...list, [shot.id]: { ...draft, prompt: { ...(draft.prompt ?? {}), final: built?.text ?? "" } } };
+						return { ...list, [shot.id]: { ...draft, prompt: { ...(draft.prompt ?? {}), final: built?.zh ?? "", finalEn: built?.en ?? "" } } };
 					});
 					await load();
 					refreshList();
