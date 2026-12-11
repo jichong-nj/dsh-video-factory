@@ -405,7 +405,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 .vf-slot-badge.badge-a1{background:#0f766e;}
 /* 两块提示词并排,横跨整张卡片,把左侧空白用起来 */
 /* 剧情/避免 左右等高等宽 */
-.vf-meta-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch;margin:6px 0 2px;}
+.vf-meta-pair{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch;margin:6px 0 2px;}
 @media (max-width:900px){.vf-meta-pair{grid-template-columns:1fr;}}
 .vf-meta-box{display:flex;flex-direction:column;gap:4px;min-width:0;}
 .vf-meta-box textarea{flex:1;min-height:72px;resize:vertical;}

@@ -289,6 +289,8 @@ test("分镜卡片能真正渲染出来(防运行时白屏)", () => {
 	assert.match(editTree, /vf-prompt-pair/, "两块提示词要并排");
 	// 卡片是 260px + 1fr 的网格:提示词块必须带 grid-column:1/-1,否则左栏空白
 	assert.match(sourceCss, /\.vf-prompt-pair\{grid-column:1\/-1/);
+	assert.match(sourceCss, /\.vf-meta-pair\{grid-column:1\/-1/, "剧情/避免也要跨整卡,否则挤进预览列");
+	assert.match(sourceCss, /\.vf-save-row\{grid-column:1\/-1/, "保存行同样要跨整卡");
 	assert.equal((editTree.match(/镜头名称/g) ?? []).length, 1, "编辑态只出现一处镜头名称");
 	assert.ok(!/▸ 展开|▾ 收起/.test(editTree), "编辑态不显示展开/收起");
 	assert.ok(!/翻译成英文|重新翻译/.test(editTree), "编辑态不再有翻译按钮");
