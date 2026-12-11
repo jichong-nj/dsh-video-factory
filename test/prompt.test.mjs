@@ -201,6 +201,43 @@ await test("加/减参考素材改写 refMap 并清掉钉死的 refs", async () 
 	assert.deepEqual(saved.refs, [], "钉死的 refs 要清掉,否则新顺序不生效");
 });
 
+await test("生成时把角色设定(性别/年龄)交给模型", async () => {
+	const root6 = fs.mkdtempSync(path.join(os.tmpdir(), "vwb-prompt-meta-"));
+	const seen = [];
+	const spy = {
+		stream({ messages }) {
+			seen.push(messages[messages.length - 1].content[0].text);
+			const text = seen.length === 1 ? EN : ZH;
+			return (async function* () {
+				yield { type: "text-delta", text };
+				yield { type: "finish", reason: { kind: "stop" } };
+			})();
+		},
+	};
+	const svc = new VideoService({ root: root6, git: false, llm: spy, defaultModel: () => ({ provider: "fake", model: "m" }), logger: { warn() {} } });
+	const proj = await svc.createProject({ name: "设定", aspect: "16:9" });
+	// 直接用 store 写一个带设定的角色 + 基准图,省去造图片文件
+	const store = svc.store;
+	const p = store.resolveProject(proj.id);
+	const projectDir = store.projectDir(p);
+	const dir = path.join(projectDir, "assets", "cast", "c-boy");
+	fs.mkdirSync(dir, { recursive: true });
+	fs.writeFileSync(path.join(dir, "a1.png"), "fake");
+	fs.writeFileSync(
+		path.join(dir, "entity.json"),
+		JSON.stringify({ id: "c-boy", kind: "cast", label: "希希", description: "10 岁男孩,约 1.4 米高", heightMeters: 1.4, canonical: "a0001", candidates: ["a0001"], voice: "" }),
+	);
+	fs.writeFileSync(
+		path.join(projectDir, "assets", "manifest.json"),
+		JSON.stringify({ a0001: { path: "assets/cast/c-boy/a1.png", mime: "image/png" } }),
+	);
+	await svc.upsertShot(proj.id, { label: "镜头1", prompt: { positive: "@希希 在跳舞" }, refMap: ["c-boy"] });
+	const sid = store.listShots(store.resolveProject(proj.id))[0].id;
+	await svc.buildShotPrompt(proj.id, sid);
+	assert.match(seen[0], /10 岁男孩/, "设定要出现在交给模型的映射里");
+	assert.match(seen[0], /never infer or swap them/i, "要明确要求不得改写性别年龄");
+});
+
 console.log("\nprompt:");
 for (const line of results) console.log(line);
 console.log(`prompt: ${results.filter((l) => l.startsWith("  ✓")).length} 项`);
