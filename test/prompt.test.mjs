@@ -1,0 +1,109 @@
+/**
+ * test/prompt.test.mjs — 「生成最终提示词」的双语流程。
+ *
+ * 不连真模型:用假的 llm.stream 依次返回英文六段、中文回译,
+ * 验证落盘的 finalEn / final、返回结构、以及渲染与检查优先用英文。
+ */
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+import { VideoService } from "../lib/service.mjs";
+
+const results = [];
+async function test(label, fn) {
+	try {
+		await fn();
+		results.push(`  ✓ ${label}`);
+	} catch (error) {
+		results.push(`  ✗ ${label}\n    ${error.message}`);
+		process.exitCode = 1;
+	}
+}
+
+const EN = `subject_definitions:
+<Subject 1> is a beetle (<Picture 1>), dark brown with white spots (S1).
+summary:
+[reference generation] A follow shot follows the beetle onto the lamp shade.
+retention_analysis:
+<Subject 1> (appears in [Shot 1]): fully_preserved - identity, shape and spots stay identical.
+detailed_description:
+Warm illustrated style. [Shot 1] Close-up from behind the beetle as it flies across the room and lands on the lamp shade.
+overall_soundscape:
+Wing buzz, room tone, paper rustle.
+non_diegetic_music:
+N/A`;
+
+const ZH = `subject_definitions:
+<Subject 1> 是一只甲虫(<Picture 1>),深褐色带白点(S1)。
+summary:
+[reference generation] 跟拍甲虫飞落到灯罩上。
+retention_analysis:
+<Subject 1> (appears in [Shot 1]): fully_preserved - 外形与斑点保持不变。
+detailed_description:
+暖色插画风。[Shot 1] 从甲虫身后特写,它飞过房间落在灯罩上。
+overall_soundscape:
+翅膀嗡嗡声、房间底噪、纸张摩擦声。
+non_diegetic_music:
+N/A`;
+
+const root = fs.mkdtempSync(path.join(os.tmpdir(), "vwb-prompt-"));
+const calls = [];
+const llm = {
+	// 第一次给英文,第二次给中文回译
+	stream({ messages }) {
+		calls.push(messages[messages.length - 1].content[0].text);
+		const text = calls.length === 1 ? EN : ZH;
+		return (async function* () {
+			yield { type: "text-delta", text };
+			yield { type: "finish", reason: { kind: "stop" } };
+		})();
+	},
+};
+const service = new VideoService({
+	root,
+	git: false,
+	llm,
+	defaultModel: () => ({ provider: "fake", model: "fake-model" }),
+	logger: { info() {}, warn() {}, error() {} },
+});
+
+const project = await service.createProject({ name: "双语提示词", aspect: "16:9" });
+await service.upsertShot(project.id, {
+	label: "镜头1",
+	shot: { duration: 5 },
+	prompt: { positive: "跟着天牛飞向台灯,它落灯罩上收翅。" },
+});
+const shotId = service.store.listShots(service.store.resolveProject(project.id))[0].id;
+
+await test("生成一次会产生英文定稿 + 中文回译", async () => {
+	const out = await service.buildShotPrompt(project.id, shotId);
+	assert.equal(out.en, EN);
+	assert.equal(out.zh, ZH);
+	assert.equal(calls.length, 2, "应该调用两次模型(先英文,再回译)");
+	assert.match(calls[0], /Ref2VA|reference guide|Reference guide/i, "第一次要把 skill 指南交给模型");
+});
+
+await test("两份文稿都落盘", async () => {
+	const saved = service.store.getShot(service.store.resolveProject(project.id), shotId);
+	assert.equal(saved.prompt.finalEn, EN);
+	assert.equal(saved.prompt.final, ZH);
+});
+
+await test("渲染与检查优先用英文", async () => {
+	const check = service.checkShot(project.id, shotId);
+	assert.match(check.text, /^subject_definitions:/);
+	assert.match(check.text, /<Subject 1> is a beetle/, "提交给模型的是英文那份");
+	assert.equal(check.ok, true);
+});
+
+await test("没有英文时退回中文", async () => {
+	service.store.upsertShot(service.store.resolveProject(project.id), { id: shotId, prompt: { finalEn: "" } });
+	const check = service.checkShot(project.id, shotId);
+	assert.match(check.text, /<Subject 1> 是一只甲虫/, "英文为空时用中文");
+});
+
+console.log("\nprompt:");
+for (const line of results) console.log(line);
+console.log(`prompt: ${results.filter((l) => l.startsWith("  ✓")).length} 项`);

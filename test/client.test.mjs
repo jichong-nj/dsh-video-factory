@@ -289,6 +289,9 @@ test("分镜卡片能真正渲染出来(防运行时白屏)", () => {
 	assert.match(editTree, /vf-prompt-pair/, "两块提示词要并排");
 	// 最终提示词上方的中/英页签,默认看中文
 	assert.match(editTree, /vf-tabs-inline/, "要有中英切换页签");
+	// 旧流程只生成过中文时,英文页要给出可操作提示,而不是一句「还没生成」
+	assert.match(sourceCss, /finalEnMissing\? "|finalEnMissing/, "缺英文时要有专门提示");
+	assert.match(sourceCss, /旧流程生成的,只有中文/, "提示要说明为什么英文是空的");
 	assert.match(editTree, /"中文"/);
 	assert.match(editTree, /"英文"/);
 	// 最终提示词要能进草稿、能存回去、能在生成后立刻显示
