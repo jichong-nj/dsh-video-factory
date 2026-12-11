@@ -137,23 +137,25 @@ await test("中文回译失败时:英文照样保存,并把原因带回来", asy
 	assert.match(saved.prompt.finalEn, /subject_definitions:/);
 });
 
-await test("按正文算参考图:长名优先、按出现顺序、最多 9 张", async () => {
+await test("参考图只认 @ 引用:长名优先、按出现顺序、最多 9 张", async () => {
 	const svc = new VideoService({ root, git: false, llm, defaultModel: () => ({ provider: "fake", model: "m" }), logger: { warn() {} } });
 	const entities = [
 		{ id: "l-room", label: "房间" },
 		{ id: "l-deskroom", label: "书桌房间" },
 		{ id: "p-lamp", label: "台灯" },
 		{ id: "c-bug", label: "天牛" },
+		{ id: "c-xixi", label: "希希" },
 	];
-	// 正文优先;剧情摘要不参与(否则删掉的角色会被 beat 又拽回来)
-	const ids = svc.syncRefsFromText({ prompt: { positive: "镜头跟着 @天牛 飞进书桌房间,落在台灯上。" }, beat: "天牛飞向台灯" }, entities);
-	assert.deepEqual(ids, ["c-bug", "l-deskroom", "p-lamp"], "长名优先占位,短名不会再命中;顺序按出现");
-	// 正文只写希希时,beat 里的天牛不能把天牛拽回来
-	const onlyDraft = svc.syncRefsFromText({ prompt: { positive: "@希希 在书桌房间里跳舞" }, beat: "跟拍天牛飞向台灯" }, [...entities, { id: "c-xixi", label: "希希" }]);
-	assert.deepEqual(onlyDraft.includes("c-bug"), false, "beat 里的角色不该进参考图");
-	assert.deepEqual(ids, ["c-bug", "l-deskroom", "p-lamp"], "长名优先占位,短名不会再命中;顺序按出现");
-	const none = svc.syncRefsFromText({ prompt: { positive: "空镜头,没有角色。" } }, entities);
-	assert.deepEqual(none, []);
+	const ids = svc.syncRefsFromText({ prompt: { positive: "镜头跟着 @天牛 飞进 @书桌房间,落在 @台灯上。" }, beat: "跟拍天牛" }, entities);
+	assert.deepEqual(ids, ["c-bug", "l-deskroom", "p-lamp"], "按出现顺序;长名优先,不会被「房间」抢");
+
+	// 没写 @ 的名字不算:正文里的「房间里」不能把「房间」拉进来,beat 里的天牛也不算
+	const bare = svc.syncRefsFromText({ prompt: { positive: "希希在书桌房间里跳舞" }, beat: "跟拍天牛飞向台灯" }, entities);
+	assert.deepEqual(bare, [], "只有 @ 引用的才算参考图");
+
+	// @希希-说 这种带后缀的写法要认得出「希希」
+	const spoken = svc.syncRefsFromText({ prompt: { positive: "@希希-说:你好呀" } }, entities);
+	assert.deepEqual(spoken, ["c-xixi"]);
 });
 
 await test("两份文稿都落盘", async () => {

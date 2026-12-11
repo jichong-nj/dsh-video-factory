@@ -260,7 +260,7 @@ await test("注册过角色后,分镜自动挂角色并自动填参考图", asyn
 	);
 	// 分镜里没写 cast,也没手选参考图
 	const shots = await svc.applyStoryboard(p.id, [
-		{ label: "并肩前行", beat: "思思和小白并肩走进森林", prompt: { positive: "思思和小白并肩走进森林,晨光。" } },
+		{ label: "并肩前行", beat: "思思和小白并肩走进森林", prompt: { positive: "@思思 和 @小白 并肩走进森林,晨光。" } },
 	]);
 	const detail = await svc.getProject(p.id);
 	const shot = detail.timeline[0].shot;
@@ -633,10 +633,14 @@ await test("台词的说话人也要拿到参考槽位", async () => {
 	);
 	await svc.addAsset(p.id, { kind: "cast", entityId: "c-sisi", label: "思思", sourcePath: image });
 	await svc.addAsset(p.id, { kind: "cast", entityId: "c-bai", label: "小白", sourcePath: image2 });
-	// 提示词里只有"兔子",但台词说话人是小白 → 也应该拿到槽位
+	// 台词说话人没写 @ → 不占槽位(参考图只认 @ 引用)
 	await svc.upsertShot(p.id, { id: shots.ids[0], dialogue: [{ speaker: "小白", line: "走吧!" }] });
-	const detail = await svc.getProject(p.id);
-	assert.equal(detail.shots[0].effectiveRefs.length, 2, "说话人也要绑定参考图");
+	let detail = await svc.getProject(p.id);
+	assert.equal(detail.shots[0].effectiveRefs.length, 1, "只 @ 了思思,说话人没 @ 就不占槽位");
+	// 把说话人写进正文 @ 之后才占
+	await svc.applyShotPlan(p.id, shots.ids[0], { prompt: { positive: "@思思 抬头看 @小白 手里的兔子,画面足够长。" } });
+	detail = await svc.getProject(p.id);
+	assert.equal(detail.shots[0].effectiveRefs.length, 2, "@ 到说话人才绑定参考图");
 });
 
 await test("新分镜进剪辑列表默认用完整片段,不按计划时长截短", async () => {
@@ -1004,7 +1008,7 @@ await test("后登记的角色会自动补进参考槽位,不必手工重跑", a
 	const svc = new VideoService({ root, comfyUrl: baseUrl, git: false, pollIntervalMs: 10, logger: { info() {}, warn() {} } });
 	const p = await svc.createProject({ name: "补角色", aspect: "9:16", resolution: "720x1280" });
 	await svc.writeScript(p.id, { text: "## 一\n甲。" });
-	const shots = await svc.applyStoryboard(p.id, [{ label: "一", beat: "甲", prompt: { positive: "＠猴子 对着思思说话,画面足够长。" } }]);
+	const shots = await svc.applyStoryboard(p.id, [{ label: "一", beat: "甲", prompt: { positive: "＠猴子 对着 ＠思思 说话,画面足够长。" } }]);
 	await svc.saveRecipe(
 		{ id: "r2v", kind: "r2v", refs: 2, workflowSource: workflow, needs: ["prompt", "ref1", "ref2"], params: { prompt: "1.inputs.text", ref1: "3.inputs.image", ref2: "3.inputs.image" } },
 		{ projectId: p.id },
