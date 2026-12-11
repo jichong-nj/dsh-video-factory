@@ -137,6 +137,20 @@ await test("中文回译失败时:英文照样保存,并把原因带回来", asy
 	assert.match(saved.prompt.finalEn, /subject_definitions:/);
 });
 
+await test("按正文算参考图:长名优先、按出现顺序、最多 9 张", async () => {
+	const svc = new VideoService({ root, git: false, llm, defaultModel: () => ({ provider: "fake", model: "m" }), logger: { warn() {} } });
+	const entities = [
+		{ id: "l-room", label: "房间" },
+		{ id: "l-deskroom", label: "书桌房间" },
+		{ id: "p-lamp", label: "台灯" },
+		{ id: "c-bug", label: "天牛" },
+	];
+	const ids = svc.syncRefsFromText({ prompt: { positive: "镜头跟着 @天牛 飞进书桌房间,落在台灯上。" } }, entities);
+	assert.deepEqual(ids, ["c-bug", "l-deskroom", "p-lamp"], "长名优先占位,短名不会再命中;顺序按出现");
+	const none = svc.syncRefsFromText({ prompt: { positive: "空镜头,没有角色。" } }, entities);
+	assert.deepEqual(none, []);
+});
+
 await test("两份文稿都落盘", async () => {
 	const saved = service.store.getShot(service.store.resolveProject(project.id), shotId);
 	assert.equal(saved.prompt.finalEn, EN);

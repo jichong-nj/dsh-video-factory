@@ -1231,18 +1231,10 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 		 * S1 = <Subject 1>,对应 <Picture 1>,也就是第 1 张参考图;
 		 * 编号和渲染完全一致,不用去数提示词里到底指谁。
 		 */
-		function RefSlots({ project, slots, editing, entities, refMap, onChange }) {
+		function RefSlots({ project, slots }) {
 			const pictures = slots?.pictures ?? [];
 			const audios = slots?.audios ?? [];
-			const [picking, setPicking] = useState(false);
-			const ids = Array.isArray(refMap) ? refMap : pictures.map((pic) => pic.entityId).filter(Boolean);
-			const choices = (entities ?? []).filter((entity) => entity.canonical && entity.kind !== "style" && !ids.includes(entity.id));
-			const assetPath = (entityId) => {
-				const pic = pictures.find((item) => item.entityId === entityId);
-				return pic?.path ?? null;
-			};
-			const drop = (entityId) => onChange?.(ids.filter((id) => id !== entityId));
-			if (pictures.length === 0 && audios.length === 0 && !editing) return null;
+			if (pictures.length === 0 && audios.length === 0) return null;
 			return h(
 				"div",
 				{ className: "vf-slots" },
@@ -1251,53 +1243,13 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 						"figure",
 						{ className: "vf-slot", key: `p${pic.index}` },
 						h("span", { className: `vf-slot-badge badge-p${((pic.index - 1) % 8) + 1}` }, `S${pic.index}`),
-						editing && pic.entityId
-							? h("button", { className: "vf-slot-x", type: "button", title: t("removeRef"), onClick: () => drop(pic.entityId) }, "×")
-							: null,
+
 						pic.path
 							? h("img", { src: fileUrl(project.id, pic.path), alt: pic.label, loading: "lazy" })
 							: h("div", { className: "vf-slot-ph" }, "—"),
 						h("figcaption", { title: `Subject ${pic.index} · Picture ${pic.index} · ${pic.label}` }, pic.label),
 					),
 				),
-				editing
-					? h("button", { className: "vf-slot-plus", type: "button", title: t("addRef"), onClick: () => setPicking(true) }, "+")
-					: null,
-				picking
-					? h(
-							"div",
-							{ className: "vf-mask", role: "dialog", "aria-modal": "true", onClick: () => setPicking(false) },
-							h(
-								"div",
-								{ className: "vf-modal vf-picker", onClick: (e) => e.stopPropagation() },
-								h("div", { className: "vf-modal-title" }, t("addRef")),
-								h("div", { className: "vf-hint" }, t("addRefHint")),
-								h(
-									"div",
-									{ className: "vf-pick-grid" },
-									choices.map((entity) =>
-										h(
-											"button",
-											{
-												key: entity.id,
-												className: "vf-pick-item",
-												type: "button",
-												onClick: () => {
-													onChange?.([...ids, entity.id]);
-													setPicking(false);
-												},
-											},
-											assetPath(entity.id)
-												? h("img", { src: fileUrl(project.id, assetPath(entity.id)), alt: entity.label })
-												: h("span", { className: "vf-pick-icon" }, "—"),
-											h("span", { className: "vf-pick-label" }, entity.label || entity.id),
-										),
-									),
-								),
-								h("div", { className: "vf-row" }, h("span", { className: "vf-spacer" }), h("button", { className: "vf-btn", type: "button", onClick: () => setPicking(false) }, t("cancel"))),
-							),
-						)
-					: null,
 				audios.map((aud) =>
 					h(
 						"figure",
@@ -1353,7 +1305,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			const [translating, setTranslating] = useState(false);
 			const [building, setBuilding] = useState(false);
 			const [finalTab, setFinalTab] = useState("zh");
-			const [refBusy, setRefBusy] = useState(false); // 默认看中文,英文是提交用的那版
+ // 默认看中文,英文是提交用的那版
 			const [trimOpen, setTrimOpen] = useState(false);
 			const [confirming, setConfirming] = useState(false);
 			const [versionOpen, setVersionOpen] = useState(false);
@@ -1421,19 +1373,6 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 				(String(draft?.prompt?.positive ?? "") !== String(shot.prompt?.positive ?? "") ||
 					String(draft?.size ?? "") !== String(shot.shot?.size ?? "") ||
 					String(draft?.move ?? "") !== String(shot.shot?.move ?? ""));
-
-			// 加/减参考素材立刻落盘(只动 refMap);刷新后编号与提示词里的 S 编号一起变
-			const changeRefs = async (next) => {
-				setRefBusy(true);
-				try {
-					await api("shot.setRefs", { project: project.id, shotId: shot.id, refMap: next });
-					await onReload?.();
-				} catch (e) {
-					setError?.(String(e.message));
-				} finally {
-					setRefBusy(false);
-				}
-			};
 
 			const field = (key, value, rows) =>
 				h("textarea", {
@@ -1506,14 +1445,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 							),
 				),
 
-				h(RefSlots, {
-					project,
-					slots: shot.slots,
-					editing: Boolean(draft),
-					entities,
-					refMap: shot.refMap,
-					onChange: changeRefs,
-				}),
+				h(RefSlots, { project, slots: shot.slots }),
 
 				h(
 					"div",
@@ -2516,7 +2448,13 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			const buildPrompt = async (shot) => {
 				try {
 					setNotice(`${t("building")}…`);
-					const built = await api("shot.buildPrompt", { project: projectId, shotId: shot.id, force: shot.locked === true });
+					// 把当前草稿一起送过去:服务端会按正文重算参考图,条子上的 S 编号随之更新
+					const built = await api("shot.buildPrompt", {
+						project: projectId,
+						shotId: shot.id,
+						positive: drafts[shot.id]?.prompt?.positive,
+						force: shot.locked === true,
+					});
 					// 结果要写回本地草稿:textarea 读的是 drafts,不是磁盘
 					setDrafts((list) => {
 						const draft = list[shot.id];
