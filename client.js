@@ -1301,7 +1301,6 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			const [model, setModel] = useState(() => {
 				try { return JSON.parse(localStorage.getItem("vf-chat-model") || "null"); } catch { return null; }
 			});
-			const [scope, setScope] = useState(() => localStorage.getItem("vf-chat-scope") || "advise");
 
 			const send = async () => {
 				const text = input.trim();
@@ -1391,18 +1390,6 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 							},
 						},
 						h("option", { value: "" }, "默认模型"),
-					),
-					h(
-						"select",
-						{
-							className: "vf-chat-select",
-							value: scope,
-							title: "权限",
-							onChange: (e) => { setScope(e.target.value); try { localStorage.setItem("vf-chat-scope", e.target.value); } catch {} },
-						},
-						h("option", { value: "advise" }, "只给建议"),
-						h("option", { value: "edit" }, "可改分镜"),
-						h("option", { value: "full" }, "全部"),
 					),
 					h("button", { className: "vf-chat-close", type: "button", title: "收起", onClick: () => setOpen(false) }, "×"),
 				),
