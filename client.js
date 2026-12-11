@@ -404,6 +404,13 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 .vf-slot-badge.badge-p7{background:#be185d;} .vf-slot-badge.badge-p8{background:#374151;}
 .vf-slot-badge.badge-a1{background:#0f766e;}
 /* 两块提示词并排,横跨整张卡片,把左侧空白用起来 */
+/* 剧情/避免 左右等高等宽 */
+.vf-meta-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch;margin:6px 0 2px;}
+@media (max-width:900px){.vf-meta-pair{grid-template-columns:1fr;}}
+.vf-meta-box{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.vf-meta-box textarea{flex:1;min-height:72px;resize:vertical;}
+/* 保存/放弃钉在整张卡片最底部,居中 */
+.vf-save-row{grid-column:1/-1;display:flex;justify-content:center;gap:12px;padding:10px 0 4px;border-top:1px solid var(--dsw-alias-border-l2,#eef2f7);}
 .vf-prompt-pair{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;margin-top:4px;}
 @media (max-width:900px){.vf-prompt-pair{grid-template-columns:1fr;}}
 .vf-prompt-box{min-width:0;display:flex;flex-direction:column;gap:6px;}
@@ -1420,28 +1427,30 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 
 				draft
 					? h(React.Fragment, null,
+							// 剧情摘要(左)与避免(右)等高等宽;时长放在剧情下面
 							h(
 								"div",
-								{ className: "vf-col2" },
-								h("span", { className: "vf-hint" }, `${t("beat")} · ${t("beatHint")}`),
-								field("beat", draft.beat ?? "", 2),
-							),
-							h(
-								"div",
-								{ className: "vf-col2" },
-								h("span", { className: "vf-hint" }, t("negative")),
-								field("negative", draft.prompt?.negative ?? "", 2),
+								{ className: "vf-meta-pair" },
 								h(
-									"span",
-									{ className: "vf-hint", title: t("cameraTagHint") },
-									`${t("sizeMoveDuration")}${item.cameraTag ? ` → ${item.cameraTag}` : ""}`,
+									"div",
+									{ className: "vf-meta-box" },
+									h("span", { className: "vf-hint" }, `${t("beat")} · ${t("beatHint")}`),
+									field("beat", draft.beat ?? "", 4),
+									h("span", { className: "vf-hint" }, t("duration")),
+									h("input", {
+										type: "number",
+										step: "0.5",
+										min: "0.5",
+										value: draft.duration ?? 5,
+										"aria-label": t("duration"),
+										onChange: (e) => onDraftChange(shot.id, { duration: e.target.value }),
+									}),
 								),
 								h(
 									"div",
-									{ className: "vf-inline" },
-									h("input", { type: "text", value: draft.size ?? "", placeholder: t("size"), "aria-label": t("size"), onChange: (e) => onDraftChange(shot.id, { size: e.target.value }) }),
-									h("input", { type: "text", value: draft.move ?? "", placeholder: t("move"), "aria-label": t("move"), onChange: (e) => onDraftChange(shot.id, { move: e.target.value }) }),
-									h("input", { type: "number", step: "0.5", min: "0.5", value: draft.duration ?? 5, "aria-label": t("duration"), onChange: (e) => onDraftChange(shot.id, { duration: e.target.value }) }),
+									{ className: "vf-meta-box" },
+									h("span", { className: "vf-hint" }, t("negative")),
+									field("negative", draft.prompt?.negative ?? "", 6),
 								),
 							),
 						)
@@ -1489,13 +1498,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 				),
 
 				draft
-					? h(
-							"div",
-							{ className: "vf-row" },
-							h("button", { className: "vf-btn primary", type: "button", disabled: busy || (!positive.trim() && Boolean(shot.prompt?.positive)), onClick: () => onSave(shot.id) }, t("savePlan")),
-							h("span", { className: "vf-spacer" }),
-							h("button", { className: "vf-btn", type: "button", disabled: busy, onClick: () => onDiscard(shot.id) }, t("discard")),
-						)
+					? null
 					: h(
 							"div",
 							{ className: "vf-row" },
@@ -1596,6 +1599,14 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 						),
 
 
+				draft
+					? h(
+							"div",
+							{ className: "vf-save-row" },
+							h("button", { className: "vf-btn primary", type: "button", disabled: busy || (!positive.trim() && Boolean(shot.prompt?.positive)), onClick: () => onSave(shot.id) }, t("savePlan")),
+							h("button", { className: "vf-btn", type: "button", disabled: busy, onClick: () => onDiscard(shot.id) }, t("discard")),
+						)
+					: null,
 				!draft && trimOpen ? h(TrimRow, { item, onTrim, disabled: busy }) : null,
 				versionOpen
 					? h(

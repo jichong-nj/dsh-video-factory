@@ -278,7 +278,7 @@ test("分镜卡片能真正渲染出来(防运行时白屏)", () => {
 			},
 		}),
 	);
-	assert.match(editTree, /\[Medium Shot \+ Slow Dolly In\]/, "编辑页要显示景别运镜生成的镜头标签");
+	assert.ok(!/\[Medium Shot \+ Slow Dolly In\]/.test(editTree), "编辑页不再显示景别/运镜标签");
 	assert.ok(!/vf-prompt-cols/.test(editTree), "编辑态不再分左右两栏");
 	assert.match(editTree, /textarea/, "左栏是可编辑的提示词输入");
 	assert.match(editTree, /"编辑中"/, "编辑态要有标识");
