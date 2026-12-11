@@ -238,6 +238,26 @@ await test("生成时把角色设定(性别/年龄)交给模型", async () => {
 	assert.match(seen[0], /never infer or swap them/i, "要明确要求不得改写性别年龄");
 });
 
+await test("video_shot_patch:不传字段是读,传了只改这些字段并给 diff", async () => {
+	const root7 = fs.mkdtempSync(path.join(os.tmpdir(), "vwb-prompt-patch-"));
+	const svc = new VideoService({ root: root7, git: false, llm, defaultModel: () => ({ provider: "fake", model: "m" }), logger: { warn() {} } });
+	const proj = await svc.createProject({ name: "patch", aspect: "16:9" });
+	await svc.upsertShot(proj.id, { label: "镜头1", prompt: { positive: "旧草稿" }, shot: { duration: 5 } });
+	const sid = svc.store.listShots(svc.store.resolveProject(proj.id))[0].id;
+
+	// 读
+	const read = await svc.patchShot(proj.id, { shot: sid });
+	assert.equal(read.readOnly, true);
+	assert.equal(read.shot.positive, "旧草稿");
+
+	// 只改草稿 + 时长:其他字段不能被清掉
+	const out = await svc.patchShot(proj.id, { shot: sid, positive: "新草稿", duration: 6 });
+	assert.deepEqual(out.changed.map((item) => item.field).sort(), ["duration", "positive"]);
+	assert.equal(out.shot.positive, "新草稿");
+	assert.equal(out.shot.duration, 6);
+	assert.equal(out.shot.finalEn, "", "没传的字段保持原样");
+});
+
 console.log("\nprompt:");
 for (const line of results) console.log(line);
 console.log(`prompt: ${results.filter((l) => l.startsWith("  ✓")).length} 项`);
