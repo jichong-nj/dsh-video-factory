@@ -158,6 +158,18 @@ await test("参考图只认 @ 引用:长名优先、按出现顺序、最多 9 �
 	assert.deepEqual(spoken, ["c-xixi"]);
 });
 
+await test("启动对账只动带 @ 的分镜,老分镜的参考槽不动", async () => {
+	const root5 = fs.mkdtempSync(path.join(os.tmpdir(), "vwb-prompt-sync-"));
+	const svc = new VideoService({ root: root5, git: false, llm, defaultModel: () => ({ provider: "fake", model: "m" }), logger: { warn() {} } });
+	const proj = await svc.createProject({ name: "对账", aspect: "16:9" });
+	await svc.upsertShot(proj.id, { label: "无引用", prompt: { positive: "没有 @ 的老提示词" }, refMap: ["c-old"] });
+	await svc.upsertShot(proj.id, { label: "有引用", prompt: { positive: "@希希 在跳舞" }, refMap: ["c-old"] });
+	await svc.syncRefsForProject(proj.id);
+	const shots = svc.store.listShots(svc.store.resolveProject(proj.id));
+	assert.deepEqual(shots[0].refMap, ["c-old"], "没 @ 的分镜不能被清空");
+	assert.deepEqual(shots[1].refMap, ["c-old"], "带 @ 但一个实体都没认出来时也不动,免得把参考图清空");
+});
+
 await test("两份文稿都落盘", async () => {
 	const saved = service.store.getShot(service.store.resolveProject(project.id), shotId);
 	assert.equal(saved.prompt.finalEn, EN);
