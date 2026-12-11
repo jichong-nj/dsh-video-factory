@@ -1426,35 +1426,8 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 				h(RefSlots, { project, slots: shot.slots }),
 
 				draft
-					? h(React.Fragment, null,
-							// 剧情摘要(左)与避免(右)等高等宽;时长放在剧情下面
-							h(
-								"div",
-								{ className: "vf-meta-pair" },
-								h(
-									"div",
-									{ className: "vf-meta-box" },
-									h("span", { className: "vf-hint" }, `${t("beat")} · ${t("beatHint")}`),
-									field("beat", draft.beat ?? "", 4),
-									h("span", { className: "vf-hint" }, t("duration")),
-									h("input", {
-										type: "number",
-										step: "0.5",
-										min: "0.5",
-										value: draft.duration ?? 5,
-										"aria-label": t("duration"),
-										onChange: (e) => onDraftChange(shot.id, { duration: e.target.value }),
-									}),
-								),
-								h(
-									"div",
-									{ className: "vf-meta-box" },
-									h("span", { className: "vf-hint" }, t("negative")),
-									field("negative", draft.prompt?.negative ?? "", 6),
-								),
-							),
-						)
-					: h(React.Fragment, null,
+					? null
+: h(React.Fragment, null,
 							shot.beat ? h("div", { className: "vf-beat" }, shot.beat) : null,
 							// 展开只读:有最终提示词就显示它,否则显示草稿
 							open ? h(
@@ -1599,14 +1572,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 						),
 
 
-				draft
-					? h(
-							"div",
-							{ className: "vf-save-row" },
-							h("button", { className: "vf-btn primary", type: "button", disabled: busy || (!positive.trim() && Boolean(shot.prompt?.positive)), onClick: () => onSave(shot.id) }, t("savePlan")),
-							h("button", { className: "vf-btn", type: "button", disabled: busy, onClick: () => onDiscard(shot.id) }, t("discard")),
-						)
-					: null,
+
 				!draft && trimOpen ? h(TrimRow, { item, onTrim, disabled: busy }) : null,
 				versionOpen
 					? h(
@@ -1709,6 +1675,37 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 				),
 
 				draft
+					? h(React.Fragment, null,
+						// 剧情摘要(左)与避免(右)等高等宽;时长放在剧情下面
+						h(
+							"div",
+							{ className: "vf-meta-pair" },
+							h(
+								"div",
+								{ className: "vf-meta-box" },
+								h("span", { className: "vf-hint" }, `${t("beat")} · ${t("beatHint")}`),
+								field("beat", draft.beat ?? "", 4),
+								h("span", { className: "vf-hint" }, t("duration")),
+								h("input", {
+									type: "number",
+									step: "0.5",
+									min: "0.5",
+									value: draft.duration ?? 5,
+									"aria-label": t("duration"),
+									onChange: (e) => onDraftChange(shot.id, { duration: e.target.value }),
+								}),
+							),
+							h(
+								"div",
+								{ className: "vf-meta-box" },
+								h("span", { className: "vf-hint" }, t("negative")),
+								field("negative", draft.prompt?.negative ?? "", 6),
+							),
+						),
+						)
+					: null,
+
+				draft
 					? h(
 							"div",
 							{ className: "vf-prompt-pair" },
@@ -1767,6 +1764,15 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 								}),
 								h("span", { className: "vf-hint" }, t("draftHint")),
 							),
+						)
+					: null,
+
+				draft
+					? h(
+							"div",
+							{ className: "vf-save-row" },
+							h("button", { className: "vf-btn primary", type: "button", disabled: busy || (!positive.trim() && Boolean(shot.prompt?.positive)), onClick: () => onSave(shot.id) }, t("savePlan")),
+							h("button", { className: "vf-btn", type: "button", disabled: busy, onClick: () => onDiscard(shot.id) }, t("discard")),
 						)
 					: null,
 			);

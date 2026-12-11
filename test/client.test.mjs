@@ -265,8 +265,7 @@ test("分镜卡片能真正渲染出来(防运行时白屏)", () => {
 	assert.ok(!/尚未翻译/.test(noEnTree), "英文栏删除后不该再有未翻译占位");
 
 	// 编辑态才是改和译的地方:左栏可编辑,右栏英文只读,翻译按钮在右栏标题旁
-	const editTree = JSON.stringify(
-		ShotCard({
+	const editView = ShotCard({
 			...props,
 			item: { ...enItem, cameraTag: "[Medium Shot + Slow Dolly In]" },
 			initialOpen: true,
@@ -276,8 +275,12 @@ test("分镜卡片能真正渲染出来(防运行时白屏)", () => {
 				beat: "剧情",
 				prompt: { positive: "一个足够长的画面描述。", negative: "", positiveEn: "subject_definitions:\n<Subject 1> is Sisi." },
 			},
-		}),
-	);
+		});
+	const editTree = JSON.stringify(editView);
+	// 结构:提示词块和底部按钮必须挂在卡片上(挂在右栏里会让左栏留白、按钮不居中)
+	const directKids = (editView.children ?? []).map((child) => child?.props?.className ?? child?.type);
+	assert.ok(directKids.includes("vf-prompt-pair"), "提示词块是卡片级子元素");
+	assert.ok(directKids.includes("vf-save-row"), "保存按钮是卡片级子元素");
 	assert.ok(!/\[Medium Shot \+ Slow Dolly In\]/.test(editTree), "编辑页不再显示景别/运镜标签");
 	assert.ok(!/vf-prompt-cols/.test(editTree), "编辑态不再分左右两栏");
 	assert.match(editTree, /textarea/, "左栏是可编辑的提示词输入");
