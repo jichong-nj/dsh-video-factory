@@ -254,6 +254,25 @@ test("分镜卡片能真正渲染出来(防运行时白屏)", () => {
 	assert.ok(!/景别|运镜/.test(draftTree), "编辑态不该再有景别/运镜");
 	assert.ok(!/复制本镜上下文/.test(draftTree), "不该再有复制上下文按钮");
 
+	// 引用素材条:图片在前、音色在后、一样大的框、只有一个 + 按钮
+	const slotView = plugin.__test.RefSlots({
+		project: { id: "v-test", aspect: "16:9" },
+		shotId: "s0001",
+		positive: "画面里有 <Picture 1>,台词由 <Audio 1> 说",
+		entities: [{ id: "c-lisi", label: "思思", kind: "cast", canonical: "a0002", voice: "assets/x/voice.wav", voiceLabel: "思思-童声" }],
+		assets: [{ id: "a0002", path: "assets/x/a0002.png" }],
+		slots: {
+			pictures: [{ index: 1, label: "思思", entityId: "c-lisi", assetId: "a0002", path: "assets/x/a0002.png", kind: "cast" }],
+			audios: [{ index: 1, label: "思思-童声", ownerLabel: "思思", entityId: "c-lisi", path: "assets/x/voice.wav" }],
+		},
+	});
+	const slotsTree = JSON.stringify(slotView);
+	assert.equal((slotsTree.match(/vf-slot-add/g) ?? []).length, 1, "只留一个添加按钮");
+	assert.match(slotsTree, /badge-p1/);
+	assert.match(slotsTree, /badge-a1/);
+	assert.ok(slotsTree.indexOf("badge-p1") < slotsTree.indexOf("badge-a1"), "图片要排在音色前面");
+	assert.match(slotsTree, /思思-童声/, "音色显示自己的名字");
+
 	// 三个档位合成一个「生成 ▾」按钮,菜单默认收起
 	assert.match(enTree, /aria-haspopup/, "生成按钮要声明会弹菜单");
 	assert.match(enTree, /生成 ▾/, "按钮文案带小箭头");
