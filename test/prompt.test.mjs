@@ -85,6 +85,34 @@ await test("生成一次会产生英文定稿 + 中文回译", async () => {
 	assert.match(calls[0], /Ref2VA|reference guide|Reference guide/i, "第一次要把 skill 指南交给模型");
 });
 
+await test("中文回译失败时:英文照样保存,并把原因带回来", async () => {
+	const root2 = fs.mkdtempSync(path.join(os.tmpdir(), "vwb-prompt-fail-"));
+	let n = 0;
+	const flaky = {
+		stream() {
+			n += 1;
+			const fail = n > 1; // 第一次英文成功,之后回译一律失败
+			return (async function* () {
+				if (fail) yield { type: "finish", reason: { kind: "error", failure: { code: "rate-limit" } } };
+				else {
+					yield { type: "text-delta", text: EN };
+					yield { type: "finish", reason: { kind: "stop" } };
+				}
+			})();
+		},
+	};
+	const svc = new VideoService({ root: root2, git: false, llm: flaky, defaultModel: () => ({ provider: "fake", model: "m" }), logger: { info() {}, warn() {}, error() {} } });
+	const proj = await svc.createProject({ name: "回译失败", aspect: "16:9" });
+	await svc.upsertShot(proj.id, { label: "镜头1", prompt: { positive: "草稿" } });
+	const sid = svc.store.listShots(svc.store.resolveProject(proj.id))[0].id;
+	const out = await svc.buildShotPrompt(proj.id, sid);
+	assert.match(out.en, /subject_definitions:/, "英文要保住");
+	assert.equal(out.zh, "", "中文为空");
+	assert.match(out.zhError, /rate-limit|失败/, "要把失败原因带回来,而不是静默吞掉");
+	const saved = svc.store.getShot(svc.store.resolveProject(proj.id), sid);
+	assert.match(saved.prompt.finalEn, /subject_definitions:/);
+});
+
 await test("两份文稿都落盘", async () => {
 	const saved = service.store.getShot(service.store.resolveProject(project.id), shotId);
 	assert.equal(saved.prompt.finalEn, EN);
