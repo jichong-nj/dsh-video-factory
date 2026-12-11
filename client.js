@@ -418,7 +418,11 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 .vf-slot.audio .vf-slot-audio{border:none;background:transparent;color:inherit;cursor:pointer;padding:0 2px;font-size:11px;}
 .vf-picker{max-width:640px;width:min(640px,92vw);}
 .vf-pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;max-height:52vh;overflow:auto;padding:4px 0;}
-.vf-pick-item{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border:1px solid var(--dsw-alias-border-l3,#e2e8f0);border-radius:10px;background:transparent;color:inherit;cursor:pointer;font:inherit;}
+.vf-pick-item{display:flex;flex-direction:column;gap:0;padding:0;border:1px solid var(--dsw-alias-border-l3,#e2e8f0);border-radius:10px;background:transparent;color:inherit;position:relative;}
+.vf-pick-item:hover{border-color:var(--dsw-alias-state-business-primary,#2f6fed);}
+.vf-pick-main{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 8px 8px;border:none;background:transparent;color:inherit;cursor:pointer;font:inherit;width:100%;}
+.vf-pick-sub{font-size:10px;color:var(--dsw-alias-label-tertiary,#94a3b8);}
+.vf-pick-play{position:absolute;right:6px;top:6px;width:22px;height:22px;border-radius:999px;border:none;background:var(--dsw-alias-state-business-primary,#2f6fed);color:#fff;font-size:10px;cursor:pointer;padding:0;}
 .vf-pick-item:hover{border-color:var(--dsw-alias-state-business-primary,#2f6fed);}
 .vf-pick-item img{width:72px;height:72px;object-fit:cover;border-radius:8px;}
 .vf-pick-icon{width:72px;height:72px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--dsw-alias-bg-layer-2,#f1f5f9);font-size:22px;}
@@ -1358,21 +1362,40 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 									{ className: "vf-pick-grid" },
 									(picking === "image" ? imageChoices : audioChoices).map((entity) =>
 										h(
-											"button",
-											{
-												key: entity.id,
-												className: "vf-pick-item",
-												type: "button",
-												onClick: () => {
-													if (picking === "image") addImage(entity.id);
-													else addAudio(entity.id);
-													setPicking(null);
+											"div",
+											{ key: entity.id, className: "vf-pick-item" },
+											h(
+												"button",
+												{
+													className: "vf-pick-main",
+													type: "button",
+													onClick: () => {
+														if (picking === "image") addImage(entity.id);
+														else addAudio(entity.id);
+														setPicking(null);
+													},
 												},
-											},
-											picking === "image" && thumb(entity)
-												? h("img", { src: thumb(entity), alt: entity.label })
-												: h("span", { className: "vf-pick-icon" }, picking === "audio" ? "🔊" : "—"),
-											h("span", { className: "vf-pick-label" }, entity.label || entity.id),
+												picking === "image" && thumb(entity)
+													? h("img", { src: thumb(entity), alt: entity.label })
+													: h("span", { className: "vf-pick-icon" }, picking === "audio" ? "🔊" : "—"),
+												h("span", { className: "vf-pick-label" }, picking === "audio" ? entity.voiceLabel || entity.label : entity.label || entity.id),
+												picking === "audio" && entity.voiceLabel ? h("span", { className: "vf-pick-sub" }, entity.label) : null,
+											),
+											picking === "audio" && entity.voice
+												? h(
+														"button",
+														{
+															className: "vf-pick-play",
+															type: "button",
+															title: t("playVoice"),
+															onClick: (e) => {
+																e.stopPropagation();
+																new Audio(fileUrl(project.id, entity.voice)).play().catch(() => {});
+															},
+														},
+														"▶",
+													)
+												: null,
 										),
 									),
 								),
