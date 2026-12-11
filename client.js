@@ -1320,8 +1320,24 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 				setInput("");
 				setBusy(true);
 				try {
-					await api("chat.open", { project: projectId });
-					await api("chat.send", { project: projectId, text });
+					// 真会话优先;宿主不让直接发时退回单轮问答(带工具协议那条老路)
+					let viaSession = true;
+					try {
+						await api("chat.open", { project: projectId });
+						await api("chat.send", { project: projectId, text });
+					} catch {
+						viaSession = false;
+					}
+					if (!viaSession) {
+						const out = await api("chat.ask", { project: projectId, messages: next, model: model ?? undefined });
+						const calls = (out.toolCalls ?? []).map((call) => ({
+							role: "tool",
+							text: `${call.name} ${call.args?.shot ?? ""} ${(call.result?.changed ?? []).map((item) => item.field).join("/") || "读取"}`,
+						}));
+						setMessages([...next, ...calls, { role: "assistant", text: out.text || "(空回答)" }]);
+						onChanged?.();
+						return;
+					}
 					let merged = next;
 					for (let i = 0; i < 40; i += 1) {
 						await new Promise((resolve) => setTimeout(resolve, 1500));
