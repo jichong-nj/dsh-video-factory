@@ -63,7 +63,7 @@ window.__ModuleLoader__.load({
 			shooting: "分镜", shot: "分镜", addShot: "新建分镜", emptyShots: "还没有分镜。可以先「一键生成分镜」,或在对话里让我按剧本拆。",
 			beat: "剧情摘要", beatHint: "不进提示词;写作时作为依据,也会用来匹配出场角色", prompt: "提示词", duration: "时长(秒)", recipe: "工作流", firstFrame: "首帧", lastFrame: "尾帧",
 			promptZh: "中文提示词", promptEn: "英文定稿", words: "词", translate: "翻译成英文", retranslate: "重新翻译", translating: "翻译中…", notTranslated: "尚未翻译",
-			refSlots: "引用素材", noRefSlots: "这一镜没有引用图片或音色", picSlot: "图片", audioSlot: "音色", copyContext: "复制本镜上下文", copied: "已复制", playVoice: "试听", picture: "图片", changeSlot: "换成别的素材", deleteAsset: "删除这张", deleteAgain: "再点一次确认",
+			refSlots: "引用素材", noRefSlots: "这一镜没有引用图片或音色", picSlot: "图片", audioSlot: "音色", copyContext: "复制本镜上下文", copied: "已复制", playVoice: "试听", picture: "图片", changeSlot: "换成别的素材", pinnedHint: "这一镜固定用了具体文件,不跟素材库的基准走;点一下改回跟随基准", pinOff: "改回跟随基准", deleteAsset: "删除这张", deleteAgain: "再点一次确认",
 			expand: "展开", collapse: "收起", expandHint: "展开看中英文提示词", collapseHint: "收起,只看标题和操作",
 			translateHint: "把这一镜最终提交的中文提示词整段译成英文:标记与台词逐字保留,台词不翻译。定稿后渲染优先用英文。",
 			enStale: "中文改过了,英文定稿已过期", enSaved: "已生成英文定稿", enFailed: "翻译失败",
@@ -136,7 +136,7 @@ window.__ModuleLoader__.load({
 			shooting: "Shots", shot: "Shot", addShot: "Add shot", emptyShots: "No shots yet. Generate a storyboard, or ask the agent to split the script.",
 			beat: "Story beat", beatHint: "Not sent to the prompt — it guides writing and character matching", prompt: "Prompt", duration: "Duration (s)", recipe: "Workflow", firstFrame: "First frame", lastFrame: "Last frame",
 			promptZh: "Chinese prompt", promptEn: "English final", words: "words", translate: "Translate to English", retranslate: "Re-translate", translating: "Translating…", notTranslated: "Not translated yet",
-			refSlots: "References", noRefSlots: "No image or voice references on this shot", picSlot: "Image", audioSlot: "Voice", copyContext: "Copy shot context", copied: "Copied", playVoice: "Preview", picture: "Image", changeSlot: "Swap asset", deleteAsset: "Delete this one", deleteAgain: "Tap again to confirm",
+			refSlots: "References", noRefSlots: "No image or voice references on this shot", picSlot: "Image", audioSlot: "Voice", copyContext: "Copy shot context", copied: "Copied", playVoice: "Preview", picture: "Image", changeSlot: "Swap asset", pinnedHint: "This shot is pinned to a file; click to follow the entity baseline again", pinOff: "Follow baseline again", deleteAsset: "Delete this one", deleteAgain: "Tap again to confirm",
 			expand: "Expand", collapse: "Collapse", expandHint: "Show the Chinese and English prompts", collapseHint: "Collapse to just the title and actions",
 			translateHint: "Translate this shot's final Chinese prompt as a whole: markers and dialogue stay byte for byte, dialogue is not translated. Rendering prefers the English final once saved.",
 			enStale: "Chinese changed — the English final is out of date", enSaved: "English final saved", enFailed: "Translation failed",
@@ -408,6 +408,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 .vf-slot-badge.badge-p7{background:#be185d;} .vf-slot-badge.badge-p8{background:#374151;} .vf-slot-badge.badge-p9{background:#78350f;}
 .vf-slot-badge.badge-a1{background:#0f766e;} .vf-slot-badge.badge-a2{background:#7c3aed;} .vf-slot-badge.badge-a3{background:#b45309;}
 .vf-slot-badge.badge-bad{background:#ef4444;}
+.vf-slot-pin{position:absolute;top:-6px;right:-6px;z-index:2;border:none;background:#f59e0b;color:#fff;border-radius:999px;width:16px;height:16px;font-size:9px;line-height:1;cursor:pointer;padding:0;}
 .vf-slot-pick{font-size:10px;max-width:76px;border:1px solid var(--dsw-alias-border-l3,#ddd);border-radius:6px;background:transparent;color:inherit;padding:1px 2px;cursor:pointer;}
 .vf-thumb-wrap{position:relative;display:inline-flex;}
 .vf-thumb-del{position:absolute;top:-6px;right:-6px;z-index:2;min-width:16px;height:16px;line-height:1;border-radius:999px;border:none;background:#ef4444;color:#fff;font-size:10px;cursor:pointer;padding:0 3px;}
@@ -1259,7 +1260,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 		 * 这一镜引用了什么:图片按 <Picture N> 编号,音色按 <Audio N> 编号,
 		 * 顺序完全取服务端算好的槽位(和渲染时一致),不在前端另算一套。
 		 */
-		function RefSlots({ project, slots, positive, entities, onSlotChange, shotId }) {
+		function RefSlots({ project, slots, positive, entities, onSlotChange, onUnpin, shotId }) {
 			const pictures = slots?.pictures ?? [];
 			const audios = slots?.audios ?? [];
 			// 提示词里出现、但槽位里没有的编号:直接高亮成红色并提示
@@ -1281,6 +1282,14 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 						"figure",
 						{ className: "vf-slot", key: `p${pic.index}`, "data-slot": `p${pic.index}` },
 						h("span", { className: `vf-slot-badge badge-p${((pic.index - 1) % 9) + 1}` }, `P${pic.index}`),
+						pic.pinned
+							? h("button", {
+									className: "vf-slot-pin",
+									type: "button",
+									title: t("pinnedHint"),
+									onClick: () => onUnpin?.(shotId),
+								}, "📌")
+							: null,
 						pic.path
 							? h("img", { src: fileUrl(project.id, pic.path), alt: pic.label, loading: "lazy" })
 							: h("div", { className: "vf-slot-ph" }, "—"),
@@ -1343,6 +1352,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			onTranslate,
 			onFrames,
 			onSlotChange,
+			onUnpin,
 			recipes,
 			onRecipe,
 			onEdit,
@@ -1487,7 +1497,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 							),
 				),
 
-				h(RefSlots, { project, slots: shot.slots, positive, entities, onSlotChange, shotId: shot.id }),
+				h(RefSlots, { project, slots: shot.slots, positive, entities, onSlotChange, onUnpin, shotId: shot.id }),
 
 				draft
 					? h(React.Fragment, null,
@@ -2260,6 +2270,16 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 				}
 			};
 
+			// 解除钉死:清掉 refs,这一镜改回「按实体基准实时解析」
+			const unpinRefs = async (shotId) => {
+				try {
+					await api("shot.frames", { project: projectId, shotId, refs: [] });
+					await load();
+				} catch (e) {
+					setError(`${t("actionFailed")}: ${e.message}`);
+				}
+			};
+
 			// 换某一镜的参考槽实体:改 refMap,<Picture N> 顺序会跟着重算
 			const setSlot = async (shotId, index, entityId) => {
 				try {
@@ -2764,6 +2784,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 											onTranslate: translate,
 											onFrames: setFrames,
 											onSlotChange: setSlot,
+											onUnpin: unpinRefs,
 											recipes,
 											onRecipe: switchRecipe,
 											draft: drafts[item.shot.id] ?? null,
