@@ -45,6 +45,8 @@ export function apply(ctx, rawConfig) {
 		defaultModel: () => ctx.get?.("agentDefaultModel")?.currentSelection?.() ?? null,
 		llmMaxTokens: config.llmMaxTokens,
 	});
+	// 第二阶段要拿宿主服务:会话控制器、preset 注册表
+	service.ctx = ctx;
 
 	// 启动时对账:内存状态丢了不要紧,磁盘记录 + ComfyUI 队列才是真源
 	(async () => {
