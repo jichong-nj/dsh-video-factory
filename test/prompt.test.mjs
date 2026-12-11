@@ -85,6 +85,30 @@ await test("生成一次会产生英文定稿 + 中文回译", async () => {
 	assert.match(calls[0], /Ref2VA|reference guide|Reference guide/i, "第一次要把 skill 指南交给模型");
 });
 
+await test("中文回译被截断时会再要一次,补齐六段", async () => {
+	const root3 = fs.mkdtempSync(path.join(os.tmpdir(), "vwb-prompt-cut-"));
+	const TRUNCATED = ZH.slice(0, ZH.indexOf("detailed_description:"));
+	let n = 0;
+	const partial = {
+		stream() {
+			n += 1;
+			const text = n === 1 ? EN : n === 2 ? TRUNCATED : ZH; // 英文 → 截断中文 → 完整中文
+			return (async function* () {
+				yield { type: "text-delta", text };
+				yield { type: "finish", reason: { kind: "stop" } };
+			})();
+		},
+	};
+	const svc = new VideoService({ root: root3, git: false, llm: partial, defaultModel: () => ({ provider: "fake", model: "m" }), logger: { info() {}, warn() {}, error() {} } });
+	const proj = await svc.createProject({ name: "截断", aspect: "16:9" });
+	await svc.upsertShot(proj.id, { label: "镜头1", prompt: { positive: "草稿" } });
+	const sid = svc.store.listShots(svc.store.resolveProject(proj.id))[0].id;
+	const out = await svc.buildShotPrompt(proj.id, sid);
+	assert.equal(n, 3, "应该调用三次:英文 + 截断的中文 + 补齐的中文");
+	assert.match(out.zh, /non_diegetic_music/, "最终中文要有全部六段");
+	assert.equal(out.zhError, "", "补齐后不应再报错");
+});
+
 await test("中文回译失败时:英文照样保存,并把原因带回来", async () => {
 	const root2 = fs.mkdtempSync(path.join(os.tmpdir(), "vwb-prompt-fail-"));
 	let n = 0;
