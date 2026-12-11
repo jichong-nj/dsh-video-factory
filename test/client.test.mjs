@@ -238,10 +238,10 @@ test("分镜卡片能真正渲染出来(防运行时白屏)", () => {
 	assert.match(folded, /▸ 展开/, "收起时要有展开按钮");
 	const enTree = JSON.stringify(ShotCard({ ...props, item: enItem, initialOpen: true }));
 	assert.match(enTree, /▼|▾ 收起/, "展开时按钮变成收起");
-	assert.match(enTree, /vf-prompt-cols/, "中英要左右两栏");
-	assert.match(enTree, /vf-prompt en/, "英文定稿要单独一块");
-	assert.match(enTree, /<Subject 1> is Sisi/, "英文正文要显示出来");
-	assert.match(enTree, /vf-badge warn/, "过期要有标记");
+	// 只保留中文:H3 直接吃中文,英文稿整栏已删除
+	assert.ok(!/vf-prompt en/.test(enTree), "英文定稿栏已删除");
+	assert.ok(!/<Subject 1> is Sisi/.test(enTree), "英文正文不再显示");
+	assert.match(enTree, /中文提示词/, "中文提示词仍要显示");
 	// 三个档位合成一个「生成 ▾」按钮,菜单默认收起
 	assert.match(enTree, /aria-haspopup/, "生成按钮要声明会弹菜单");
 	assert.match(enTree, /生成 ▾/, "按钮文案带小箭头");
@@ -252,8 +252,8 @@ test("分镜卡片能真正渲染出来(防运行时白屏)", () => {
 	assert.match(enTree, /"编辑"/, "展开态给出编辑入口");
 	assert.match(folded, /"编辑"/, "收起时也能直接进编辑");
 	const noEnTree = JSON.stringify(ShotCard({ ...props, item: baseItem, initialOpen: true }));
-	assert.match(noEnTree, /vf-prompt-cols/);
-	assert.match(noEnTree, /尚未翻译/, "没翻译时要有占位");
+	assert.match(noEnTree, /vf-prompt-col/, "中文提示词单栏显示");
+	assert.ok(!/尚未翻译/.test(noEnTree), "英文栏删除后不该再有未翻译占位");
 
 	// 编辑态才是改和译的地方:左栏可编辑,右栏英文只读,翻译按钮在右栏标题旁
 	const editTree = JSON.stringify(
@@ -270,15 +270,14 @@ test("分镜卡片能真正渲染出来(防运行时白屏)", () => {
 		}),
 	);
 	assert.match(editTree, /\[Medium Shot \+ Slow Dolly In\]/, "编辑页要显示景别运镜生成的镜头标签");
-	assert.match(editTree, /vf-prompt-cols/, "编辑态也用左右两栏");
+	assert.ok(!/vf-prompt-cols/.test(editTree), "编辑态不再分左右两栏");
 	assert.match(editTree, /textarea/, "左栏是可编辑的提示词输入");
 	assert.match(editTree, /"编辑中"/, "编辑态要有标识");
 	assert.ok(!/▸ 展开|▾ 收起/.test(editTree), "编辑态不显示展开/收起");
-	assert.match(editTree, /"翻译成英文"|"重新翻译"/, "编辑态要给翻译按钮");
-	assert.match(editTree, /<Subject 1> is Sisi/, "右栏仍然显示英文定稿");
+	assert.ok(!/翻译成英文|重新翻译/.test(editTree), "编辑态不再有翻译按钮");
+	assert.ok(!/<Subject 1> is Sisi/.test(editTree), "编辑态不再显示英文定稿");
 	// 编辑态两栏都能改:左 MentionField + 右普通 textarea
 	assert.equal((editTree.match(/"type":"textarea"/g) ?? []).length >= 2, true, "英文也要能编辑");
-	assert.match(editTree, /英文可以直接手改/, "要提示保存才生效");
 	assert.match(editTree, /"保存"|"保存方案"/, "编辑态有保存按钮");
 });
 

@@ -62,7 +62,7 @@ window.__ModuleLoader__.load({
 			modelReady: "模型:{model}", modelNone: "没有可用模型",
 			shooting: "分镜", shot: "分镜", addShot: "新建分镜", emptyShots: "还没有分镜。可以先「一键生成分镜」,或在对话里让我按剧本拆。",
 			beat: "剧情摘要", beatHint: "不进提示词;写作时作为依据,也会用来匹配出场角色", prompt: "提示词", duration: "时长(秒)", recipe: "工作流", firstFrame: "首帧", lastFrame: "尾帧",
-			promptZh: "中文提示词", promptEn: "英文定稿", words: "词", translate: "翻译成英文", retranslate: "重新翻译", translating: "翻译中…", notTranslated: "尚未翻译",
+			promptZh: "中文提示词", promptEn: "英文定稿", words: "词", translate: "翻译成英文", retranslate: "重新翻译", translating: "翻译中…", notTranslated: "尚未翻译", playVoice: "试听",
 			expand: "展开", collapse: "收起", expandHint: "展开看中英文提示词", collapseHint: "收起,只看标题和操作",
 			translateHint: "把这一镜最终提交的中文提示词整段译成英文:标记与台词逐字保留,台词不翻译。定稿后渲染优先用英文。",
 			enStale: "中文改过了,英文定稿已过期", enSaved: "已生成英文定稿", enFailed: "翻译失败",
@@ -134,7 +134,7 @@ window.__ModuleLoader__.load({
 			modelReady: "Model: {model}", modelNone: "No model available",
 			shooting: "Shots", shot: "Shot", addShot: "Add shot", emptyShots: "No shots yet. Generate a storyboard, or ask the agent to split the script.",
 			beat: "Story beat", beatHint: "Not sent to the prompt — it guides writing and character matching", prompt: "Prompt", duration: "Duration (s)", recipe: "Workflow", firstFrame: "First frame", lastFrame: "Last frame",
-			promptZh: "Chinese prompt", promptEn: "English final", words: "words", translate: "Translate to English", retranslate: "Re-translate", translating: "Translating…", notTranslated: "Not translated yet",
+			promptZh: "Chinese prompt", promptEn: "English final", words: "words", translate: "Translate to English", retranslate: "Re-translate", translating: "Translating…", notTranslated: "Not translated yet", playVoice: "Preview",
 			expand: "Expand", collapse: "Collapse", expandHint: "Show the Chinese and English prompts", collapseHint: "Collapse to just the title and actions",
 			translateHint: "Translate this shot's final Chinese prompt as a whole: markers and dialogue stay byte for byte, dialogue is not translated. Rendering prefers the English final once saved.",
 			enStale: "Chinese changed — the English final is out of date", enSaved: "English final saved", enFailed: "Translation failed",
@@ -390,6 +390,19 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 .vf-preview{min-width:0;display:flex;align-items:flex-start;}
 .vf-preview video,.vf-preview .ph{width:100%;}
 .vf-main{min-width:0;display:flex;flex-direction:column;gap:8px;}
+/* 引用素材条:S1=Subject1=Picture1 */
+.vf-slots{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:2px 0 6px;border-bottom:1px dashed var(--dsw-alias-border-l3,#e6e6e6);margin-bottom:6px;}
+.vf-slot{position:relative;width:64px;display:flex;flex-direction:column;align-items:center;gap:3px;margin:0;padding:0;border:none;background:transparent;color:inherit;}
+.vf-slot img,.vf-slot-ph,.vf-slot-play{width:64px;height:64px;object-fit:cover;border-radius:6px;border:1px solid var(--dsw-alias-border-l3,#ddd);background:var(--dsw-alias-bg-layer-2,#f4f4f4);}
+.vf-slot-ph{display:flex;align-items:center;justify-content:center;color:var(--dsw-alias-label-tertiary,#999);font-size:11px;}
+.vf-slot-play{display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;}
+.vf-slot figcaption{font-size:11px;color:var(--dsw-alias-label-secondary,#666);max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.vf-slot-badge{position:absolute;top:-6px;left:-6px;z-index:2;font-size:10px;line-height:1;padding:3px 5px;border-radius:999px;background:#111827;color:#fff;font-weight:600;}
+.vf-slot-badge.badge-p1{background:#1d4ed8;} .vf-slot-badge.badge-p2{background:#15803d;}
+.vf-slot-badge.badge-p3{background:#b91c1c;} .vf-slot-badge.badge-p4{background:#b45309;}
+.vf-slot-badge.badge-p5{background:#6d28d9;} .vf-slot-badge.badge-p6{background:#0e7490;}
+.vf-slot-badge.badge-p7{background:#be185d;} .vf-slot-badge.badge-p8{background:#374151;}
+.vf-slot-badge.badge-a1{background:#0f766e;}
 .vf-card[data-state="approved"]{border-color:var(--dsw-alias-state-success-primary,#2e7d32);}
 .vf-card video,.vf-card .ph{width:100%;max-height:300px;object-fit:contain;background:#000;border-radius:6px;}
 .vf-card textarea{font:inherit;font-size:var(--dsw-font-xxs-12-font-size,12px);padding:6px 8px;border-radius:var(--dsw-radius-sm,6px);border:1px solid var(--dsw-alias-border-l3,#ddd);background:var(--dsw-specific-input-major,transparent);color:inherit;width:100%;resize:vertical;}
@@ -1179,6 +1192,46 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			);
 		}
 
+		/**
+		 * 引用素材条:把这一镜用到的图/音色排在提示词上方。
+		 * S1 = <Subject 1>,对应 <Picture 1>,也就是第 1 张参考图;
+		 * 编号和渲染完全一致,不用去数提示词里到底指谁。
+		 */
+		function RefSlots({ project, slots }) {
+			const pictures = slots?.pictures ?? [];
+			const audios = slots?.audios ?? [];
+			if (pictures.length === 0 && audios.length === 0) return null;
+			return h(
+				"div",
+				{ className: "vf-slots" },
+				pictures.map((pic) =>
+					h(
+						"figure",
+						{ className: "vf-slot", key: `p${pic.index}` },
+						h("span", { className: `vf-slot-badge badge-p${((pic.index - 1) % 8) + 1}` }, `S${pic.index}`),
+						pic.path
+							? h("img", { src: fileUrl(project.id, pic.path), alt: pic.label, loading: "lazy" })
+							: h("div", { className: "vf-slot-ph" }, "—"),
+						h("figcaption", { title: `Subject ${pic.index} · Picture ${pic.index} · ${pic.label}` }, pic.label),
+					),
+				),
+				audios.map((aud) =>
+					h(
+						"figure",
+						{ className: "vf-slot audio", key: `a${aud.index}` },
+						h("span", { className: "vf-slot-badge badge-a1" }, `A${aud.index}`),
+						h("button", {
+							className: "vf-slot-play",
+							type: "button",
+							title: t("playVoice"),
+							onClick: () => { if (aud.path) new Audio(fileUrl(project.id, aud.path)).play().catch(() => {}); },
+						}, "🔊"),
+						h("figcaption", { title: `${aud.label}${aud.ownerLabel ? ` · ${aud.ownerLabel}` : ""}` }, aud.label),
+					),
+				),
+			);
+		}
+
 		function ShotCard({
 			project,
 			item,
@@ -1344,6 +1397,8 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 							),
 				),
 
+				h(RefSlots, { project, slots: shot.slots }),
+
 				draft
 					? h(React.Fragment, null,
 							h(
@@ -1363,10 +1418,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 							// 编辑态才改和译:左栏可编辑,右栏英文只读对照
 							h(
 								"div",
-								{ className: "vf-prompt-cols" },
-								h(
-									"div",
-									{ className: "vf-prompt-col" },
+								{ className: "vf-prompt-col" },
 									h(
 										"div",
 										{ className: "vf-prompt-tag-row" },
@@ -1384,45 +1436,6 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 									}),
 									h("span", { className: "vf-hint" }, t("dialogueInlineHint")),
 								),
-								h(
-									"div",
-									{ className: "vf-prompt-col" },
-									h(
-										"div",
-										{ className: "vf-prompt-tag-row" },
-										h("span", { className: "vf-prompt-tag" }, t("promptEn")),
-										item.translation?.stale ? h("span", { className: "vf-badge warn", title: t("enStale") }, "⚠") : null,
-										h(
-											"button",
-											{
-												className: "vf-btn",
-												type: "button",
-												title: promptDirty ? t("saveBeforeTranslate") : t("translateHint"),
-												disabled: busy || translating || !positive.trim() || promptDirty,
-												onClick: async () => {
-													setTranslating(true);
-													try {
-														await onTranslate(shot);
-													} finally {
-														setTranslating(false);
-													}
-												},
-											},
-											translating ? t("translating") : shot.prompt?.positiveEn ? t("retranslate") : t("translate"),
-										),
-									),
-									h("textarea", {
-										className: "vf-en-input",
-										rows: 9,
-										value: draft.prompt?.positiveEn ?? "",
-										placeholder: t("notTranslated"),
-										"aria-label": t("promptEn"),
-										onChange: (e) => onDraftChange(shot.id, { prompt: { ...(draft.prompt ?? {}), positiveEn: e.target.value } }),
-									}),
-									h("span", { className: "vf-hint" }, t("enEditableHint")),
-									promptDirty ? h("span", { className: "vf-hint" }, t("saveBeforeTranslate")) : null,
-								),
-							),
 							h(
 								"div",
 								{ className: "vf-col2" },
@@ -1444,37 +1457,15 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 						)
 					: h(React.Fragment, null,
 							shot.beat ? h("div", { className: "vf-beat" }, shot.beat) : null,
-							// 展开只读:左边中文,右边英文;要改要译都得进「编辑」
+							// 展开只读:只显示中文
 							open ? h(
 								"div",
-								{ className: "vf-prompt-cols" },
-								h(
-									"div",
-									{ className: "vf-prompt-col" },
-									h("div", { className: "vf-prompt-tag" }, t("promptZh")),
-									item.cameraTag
-										? h("div", { className: "vf-camtag", title: t("cameraTagHint") }, item.cameraTag, h("span", { className: "vf-menu-hint" }, ` ${t("autoTag")}`))
-										: null,
-									h("div", { className: "vf-prompt" }, positive || t("needPrompt")),
-								),
-								h(
-									"div",
-									{ className: "vf-prompt-col" },
-									h(
-										"div",
-										{ className: "vf-prompt-tag-row" },
-										h(
-											"span",
-											{ className: "vf-prompt-tag" },
-											shot.prompt?.positiveEn
-												? `${t("promptEn")} · ${String(shot.prompt.positiveEn).split(/\s+/).filter(Boolean).length} ${t("words")}`
-												: t("promptEn"),
-										),
-										item.translation?.stale ? h("span", { className: "vf-badge warn", title: t("enStale") }, "⚠") : null,
-										h("span", { className: "vf-menu-hint" }, t("enReadonlyHint")),
-									),
-									h("div", { className: "vf-prompt en" }, shot.prompt?.positiveEn || t("notTranslated")),
-								),
+								{ className: "vf-prompt-col" },
+								h("div", { className: "vf-prompt-tag" }, t("promptZh")),
+								item.cameraTag
+									? h("div", { className: "vf-camtag", title: t("cameraTagHint") }, item.cameraTag, h("span", { className: "vf-menu-hint" }, ` ${t("autoTag")}`))
+									: null,
+								h("div", { className: "vf-prompt" }, positive || t("needPrompt")),
 							) : null,
 						),
 
