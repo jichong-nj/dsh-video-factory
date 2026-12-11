@@ -399,13 +399,13 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 .vf-mk-p1{background:rgba(37,99,235,.22);} .vf-mk-p2{background:rgba(22,163,74,.22);}
 .vf-mk-p3{background:rgba(220,38,38,.22);} .vf-mk-p4{background:rgba(217,119,6,.24);}
 .vf-mk-p5{background:rgba(109,40,217,.22);} .vf-mk-p6{background:rgba(14,116,144,.22);}
-.vf-mk-p7{background:rgba(190,24,93,.22);} .vf-mk-p8{background:rgba(55,65,81,.20);}
+.vf-mk-p7{background:rgba(190,24,93,.22);} .vf-mk-p8{background:rgba(55,65,81,.20);} .vf-mk-p9{background:rgba(120,53,15,.22);}
 .vf-mk-a1{background:rgba(15,118,110,.30);} .vf-mk-a2{background:rgba(124,58,237,.28);} .vf-mk-a3{background:rgba(180,83,9,.28);}
 .vf-mk-bad{background:rgba(239,68,68,.45);box-shadow:inset 0 0 0 1px rgba(185,28,28,.9);}
 .vf-slot-badge.badge-p1{background:#1d4ed8;} .vf-slot-badge.badge-p2{background:#15803d;}
 .vf-slot-badge.badge-p3{background:#b91c1c;} .vf-slot-badge.badge-p4{background:#b45309;}
 .vf-slot-badge.badge-p5{background:#6d28d9;} .vf-slot-badge.badge-p6{background:#0e7490;}
-.vf-slot-badge.badge-p7{background:#be185d;} .vf-slot-badge.badge-p8{background:#374151;}
+.vf-slot-badge.badge-p7{background:#be185d;} .vf-slot-badge.badge-p8{background:#374151;} .vf-slot-badge.badge-p9{background:#78350f;}
 .vf-slot-badge.badge-a1{background:#0f766e;} .vf-slot-badge.badge-a2{background:#7c3aed;} .vf-slot-badge.badge-a3{background:#b45309;}
 .vf-slot-badge.badge-bad{background:#ef4444;}
 .vf-slot-pick{font-size:10px;max-width:76px;border:1px solid var(--dsw-alias-border-l3,#ddd);border-radius:6px;background:transparent;color:inherit;padding:1px 2px;cursor:pointer;}
@@ -593,7 +593,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 					const index = Number(digits);
 					const total = kind === "Picture" ? picCount : audioCount;
 					const ok = Number.isInteger(index) && index >= 1 && index <= total;
-					const palette = kind === "Picture" ? ((index - 1) % 8) + 1 : ((index - 1) % 3) + 1;
+					const palette = kind === "Picture" ? ((index - 1) % 9) + 1 : ((index - 1) % 3) + 1;
 					const cls = ok ? `vf-mk vf-mk-${kind === "Picture" ? "p" : "a"}${palette}` : "vf-mk vf-mk-bad";
 					return `<mark class="${cls}">&lt;${kind} ${digits}&gt;</mark>`;
 				});
@@ -1280,7 +1280,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 					h(
 						"figure",
 						{ className: "vf-slot", key: `p${pic.index}`, "data-slot": `p${pic.index}` },
-						h("span", { className: `vf-slot-badge badge-p${((pic.index - 1) % 8) + 1}` }, `P${pic.index}`),
+						h("span", { className: `vf-slot-badge badge-p${((pic.index - 1) % 9) + 1}` }, `P${pic.index}`),
 						pic.path
 							? h("img", { src: fileUrl(project.id, pic.path), alt: pic.label, loading: "lazy" })
 							: h("div", { className: "vf-slot-ph" }, "—"),
