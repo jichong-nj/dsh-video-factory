@@ -287,6 +287,10 @@ test("分镜卡片能真正渲染出来(防运行时白屏)", () => {
 	assert.match(editTree, /"编辑中"/, "编辑态要有标识");
 	assert.match(editTree, /vf-label-input/, "镜头名称在标题处就地编辑");
 	assert.match(editTree, /vf-prompt-pair/, "两块提示词要并排");
+	// 最终提示词要能进草稿、能存回去、能在生成后立刻显示
+	assert.match(sourceCss, /final: shot\.prompt\?\.final \?\? ""/, "进编辑时要把磁盘上的 final 带进草稿");
+	assert.match(sourceCss, /final: draft\.prompt\?\.final \?\? ""/, "保存时要提交 final");
+	assert.match(sourceCss, /built\?\.text \?\? ""/, "生成后要把返回的正文写回草稿");
 	// 卡片是 260px + 1fr 的网格:提示词块必须带 grid-column:1/-1,否则左栏空白
 	assert.match(sourceCss, /\.vf-prompt-pair\{grid-column:1\/-1/);
 	assert.match(sourceCss, /\.vf-meta-pair\{grid-column:1\/-1/, "剧情/避免也要跨整卡,否则挤进预览列");

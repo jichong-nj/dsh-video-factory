@@ -2074,7 +2074,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 						label: shot.label ?? "",
 						dialogue: (shot.dialogue ?? []).map((entry) => ({ ...entry })),
 						beat: shot.beat ?? "",
-						prompt: { positive: shot.prompt?.positive ?? "", negative: shot.prompt?.negative ?? "", positiveEn: shot.prompt?.positiveEn ?? "" },
+						prompt: { positive: shot.prompt?.positive ?? "", negative: shot.prompt?.negative ?? "", positiveEn: shot.prompt?.positiveEn ?? "", final: shot.prompt?.final ?? "" },
 						size: shot.shot?.size ?? "",
 						move: shot.shot?.move ?? "",
 						duration: shot.shot?.duration ?? 5,
@@ -2121,7 +2121,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 							label: draft.label,
 							dialogue: draft.dialogue ?? [],
 							beat: draft.beat,
-							prompt: { positive: draft.prompt?.positive ?? "", negative: draft.prompt?.negative ?? "", positiveEn: draft.prompt?.positiveEn ?? "" },
+							prompt: { positive: draft.prompt?.positive ?? "", negative: draft.prompt?.negative ?? "", positiveEn: draft.prompt?.positiveEn ?? "", final: draft.prompt?.final ?? "" },
 							size: draft.size,
 							move: draft.move,
 							duration: draft.duration,
@@ -2401,7 +2401,13 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			const buildPrompt = async (shot) => {
 				try {
 					setNotice(`${t("building")}…`);
-					await api("shot.buildPrompt", { project: projectId, shotId: shot.id, force: shot.locked === true });
+					const built = await api("shot.buildPrompt", { project: projectId, shotId: shot.id, force: shot.locked === true });
+					// 结果要写回本地草稿:textarea 读的是 drafts,不是磁盘
+					setDrafts((list) => {
+						const draft = list[shot.id];
+						if (!draft) return list;
+						return { ...list, [shot.id]: { ...draft, prompt: { ...(draft.prompt ?? {}), final: built?.text ?? "" } } };
+					});
 					await load();
 					refreshList();
 					setNotice(`${t("built")}:${shot.id}`);
