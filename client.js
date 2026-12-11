@@ -63,7 +63,7 @@ window.__ModuleLoader__.load({
 			shooting: "分镜", shot: "分镜", addShot: "新建分镜", emptyShots: "还没有分镜。可以先「一键生成分镜」,或在对话里让我按剧本拆。",
 			beat: "剧情摘要", beatHint: "不进提示词;写作时作为依据,也会用来匹配出场角色", prompt: "提示词", duration: "时长(秒)", recipe: "工作流", firstFrame: "首帧", lastFrame: "尾帧",
 			promptZh: "中文提示词", promptEn: "英文定稿", words: "词", translate: "翻译成英文", retranslate: "重新翻译", translating: "翻译中…", notTranslated: "尚未翻译",
-			refSlots: "引用素材", noRefSlots: "这一镜没有引用图片或音色", picSlot: "图片", audioSlot: "音色", copyContext: "复制本镜上下文", copied: "已复制", playVoice: "试听", picture: "图片", changeSlot: "换成别的素材", pinnedHint: "这一镜固定用了具体文件,不跟素材库的基准走;点一下改回跟随基准", pinOff: "改回跟随基准", deleteAsset: "删除这张", deleteAgain: "再点一次确认",
+			refSlots: "引用素材", noRefSlots: "这一镜没有引用图片或音色", picSlot: "图片", audioSlot: "音色", copyContext: "复制本镜上下文", copied: "已复制", playVoice: "试听", picture: "图片", addImage: "加一张参考图", addAudio: "加一个音色", removeSlot: "减掉这个素材", pickImage: "从素材库选图", pickImageHint: "点角色 → 用它的基准图;想用别的图,可以到素材库里设基准", pickVoice: "选一个音色", pickVoiceHint: "列出所有带音色样本的角色", pinnedHint: "这一镜固定用了具体文件,不跟素材库的基准走;点一下改回跟随基准", pinOff: "改回跟随基准", deleteAsset: "删除这张", deleteAgain: "再点一次确认",
 			expand: "展开", collapse: "收起", expandHint: "展开看中英文提示词", collapseHint: "收起,只看标题和操作",
 			translateHint: "把这一镜最终提交的中文提示词整段译成英文:标记与台词逐字保留,台词不翻译。定稿后渲染优先用英文。",
 			enStale: "中文改过了,英文定稿已过期", enSaved: "已生成英文定稿", enFailed: "翻译失败",
@@ -136,7 +136,7 @@ window.__ModuleLoader__.load({
 			shooting: "Shots", shot: "Shot", addShot: "Add shot", emptyShots: "No shots yet. Generate a storyboard, or ask the agent to split the script.",
 			beat: "Story beat", beatHint: "Not sent to the prompt — it guides writing and character matching", prompt: "Prompt", duration: "Duration (s)", recipe: "Workflow", firstFrame: "First frame", lastFrame: "Last frame",
 			promptZh: "Chinese prompt", promptEn: "English final", words: "words", translate: "Translate to English", retranslate: "Re-translate", translating: "Translating…", notTranslated: "Not translated yet",
-			refSlots: "References", noRefSlots: "No image or voice references on this shot", picSlot: "Image", audioSlot: "Voice", copyContext: "Copy shot context", copied: "Copied", playVoice: "Preview", picture: "Image", changeSlot: "Swap asset", pinnedHint: "This shot is pinned to a file; click to follow the entity baseline again", pinOff: "Follow baseline again", deleteAsset: "Delete this one", deleteAgain: "Tap again to confirm",
+			refSlots: "References", noRefSlots: "No image or voice references on this shot", picSlot: "Image", audioSlot: "Voice", copyContext: "Copy shot context", copied: "Copied", playVoice: "Preview", picture: "Image", addImage: "Add reference image", addAudio: "Add voice", removeSlot: "Remove this asset", pickImage: "Pick from asset library", pickImageHint: "Tap a character to use its baseline image; set another baseline in the asset library", pickVoice: "Pick a voice", pickVoiceHint: "Characters that have a voice sample", pinnedHint: "This shot is pinned to a file; click to follow the entity baseline again", pinOff: "Follow baseline again", deleteAsset: "Delete this one", deleteAgain: "Tap again to confirm",
 			expand: "Expand", collapse: "Collapse", expandHint: "Show the Chinese and English prompts", collapseHint: "Collapse to just the title and actions",
 			translateHint: "Translate this shot's final Chinese prompt as a whole: markers and dialogue stay byte for byte, dialogue is not translated. Rendering prefers the English final once saved.",
 			enStale: "Chinese changed — the English final is out of date", enSaved: "English final saved", enFailed: "Translation failed",
@@ -409,6 +409,20 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 .vf-slot-badge.badge-a1{background:#0f766e;} .vf-slot-badge.badge-a2{background:#7c3aed;} .vf-slot-badge.badge-a3{background:#b45309;}
 .vf-slot-badge.badge-bad{background:#ef4444;}
 .vf-slot-pin{position:absolute;top:-6px;right:-6px;z-index:2;border:none;background:#f59e0b;color:#fff;border-radius:999px;width:16px;height:16px;font-size:9px;line-height:1;cursor:pointer;padding:0;}
+.vf-slot-add{width:64px;height:64px;border-radius:8px;border:1.5px dashed var(--dsw-alias-border-l3,#cbd5e1);background:transparent;color:var(--dsw-alias-label-secondary,#64748b);font-size:22px;line-height:1;cursor:pointer;}
+.vf-slot-add:hover{border-color:var(--dsw-alias-state-business-primary,#2f6fed);color:var(--dsw-alias-state-business-primary,#2f6fed);}
+.vf-slot-add.audio{width:44px;height:34px;font-size:18px;}
+.vf-slot-del{position:absolute;top:-6px;right:-6px;z-index:2;width:17px;height:17px;line-height:1;border-radius:999px;border:none;background:#ef4444;color:#fff;font-size:13px;cursor:pointer;padding:0;}
+.vf-slot-del.inline{position:static;width:16px;height:16px;font-size:12px;margin-left:4px;}
+.vf-slot-label{font-size:11px;}
+.vf-slot.audio .vf-slot-audio{border:none;background:transparent;color:inherit;cursor:pointer;padding:0 2px;font-size:11px;}
+.vf-picker{max-width:640px;width:min(640px,92vw);}
+.vf-pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;max-height:52vh;overflow:auto;padding:4px 0;}
+.vf-pick-item{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border:1px solid var(--dsw-alias-border-l3,#e2e8f0);border-radius:10px;background:transparent;color:inherit;cursor:pointer;font:inherit;}
+.vf-pick-item:hover{border-color:var(--dsw-alias-state-business-primary,#2f6fed);}
+.vf-pick-item img{width:72px;height:72px;object-fit:cover;border-radius:8px;}
+.vf-pick-icon{width:72px;height:72px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--dsw-alias-bg-layer-2,#f1f5f9);font-size:22px;}
+.vf-pick-label{font-size:11px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .vf-slot-pick{font-size:10px;max-width:76px;border:1px solid var(--dsw-alias-border-l3,#ddd);border-radius:6px;background:transparent;color:inherit;padding:1px 2px;cursor:pointer;}
 .vf-thumb-wrap{position:relative;display:inline-flex;}
 .vf-thumb-del{position:absolute;top:-6px;right:-6px;z-index:2;min-width:16px;height:16px;line-height:1;border-radius:999px;border:none;background:#ef4444;color:#fff;font-size:10px;cursor:pointer;padding:0 3px;}
@@ -1260,9 +1274,21 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 		 * 这一镜引用了什么:图片按 <Picture N> 编号,音色按 <Audio N> 编号,
 		 * 顺序完全取服务端算好的槽位(和渲染时一致),不在前端另算一套。
 		 */
-		function RefSlots({ project, slots, positive, entities, onSlotChange, onUnpin, shotId }) {
+		/**
+		 * 引用素材条:图片 P1..Pn / 音色 A1..An。
+		 * 加减都在这一条上完成,不用下拉:
+		 *   + 打开素材库挑选(选角色=用它的基准图/音色,选具体图片=钉这一张)
+		 *   − 点缩略图右上角,直接把这一个槽去掉,后面的编号自动前移
+		 */
+		function RefSlots({ project, slots, positive, entities, assets, onSlots, onUnpin, shotId }) {
 			const pictures = slots?.pictures ?? [];
 			const audios = slots?.audios ?? [];
+			const [picking, setPicking] = useState(null); // "image" | "audio" | null
+			const assetById = new Map((assets ?? []).map((asset) => [asset.id, asset]));
+			const thumb = (entity) => {
+				const asset = assetById.get(entity?.canonical);
+				return asset ? fileUrl(project.id, asset.path) : "";
+			};
 			// 提示词里出现、但槽位里没有的编号:直接高亮成红色并提示
 			const mismatch = [];
 			for (const [, kind, digits] of String(positive ?? "").matchAll(/<\s*(Picture|Audio)\s*(\d+)\s*>/g)) {
@@ -1270,9 +1296,15 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 				const total = kind === "Picture" ? pictures.length : audios.length;
 				if (!(index >= 1 && index <= total)) mismatch.push({ kind, index, text: `<${kind} ${index}>` });
 			}
-			if (pictures.length === 0 && audios.length === 0 && mismatch.length === 0) {
-				return h("div", { className: "vf-slots empty" }, h("span", { className: "vf-hint" }, t("noRefSlots")));
-			}
+			const imageIds = () => pictures.map((pic) => pic.entityId).filter(Boolean);
+			const audioIds = () => audios.map((aud) => aud.entityId).filter(Boolean);
+			const addImage = (entityId) => onSlots?.(shotId, { images: [...imageIds(), entityId] });
+			const addAudio = (entityId) => onSlots?.(shotId, { audios: [...audioIds(), entityId] });
+			const removeImage = (index) => onSlots?.(shotId, { images: imageIds().filter((_, i) => i !== index - 1) });
+			const removeAudio = (index) => onSlots?.(shotId, { audios: audioIds().filter((_, i) => i !== index - 1) });
+
+			const imageChoices = (entities ?? []).filter((entity) => entity.canonical && entity.kind !== "style");
+			const audioChoices = (entities ?? []).filter((entity) => entity.voice);
 
 			return h(
 				"div",
@@ -1282,51 +1314,77 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 						"figure",
 						{ className: "vf-slot", key: `p${pic.index}`, "data-slot": `p${pic.index}` },
 						h("span", { className: `vf-slot-badge badge-p${((pic.index - 1) % 9) + 1}` }, `P${pic.index}`),
-						pic.pinned
-							? h("button", {
-									className: "vf-slot-pin",
-									type: "button",
-									title: t("pinnedHint"),
-									onClick: () => onUnpin?.(shotId),
-								}, "📌")
-							: null,
 						pic.path
 							? h("img", { src: fileUrl(project.id, pic.path), alt: pic.label, loading: "lazy" })
 							: h("div", { className: "vf-slot-ph" }, "—"),
-						h(
-							"select",
-							{
-								className: "vf-slot-pick",
-								title: t("changeSlot"),
-								value: pic.entityId ?? "",
-								onChange: (e) => onSlotChange?.(shotId, pic.index, e.target.value),
-							},
-							(entities ?? [])
-								.filter((entity) => entity.kind === pic.kind)
-								.map((entity) => h("option", { key: entity.id, value: entity.id }, entity.label || entity.id)),
-						),
+						h("button", {
+							className: "vf-slot-del",
+							type: "button",
+							title: t("removeSlot"),
+							onClick: () => removeImage(pic.index),
+						}, "−"),
+						h("figcaption", { title: pic.assetId ?? "" }, pic.label),
 					),
 				),
+				h("button", { className: "vf-slot-add", type: "button", title: t("addImage"), onClick: () => setPicking("image") }, "+"),
 				audios.map((aud) =>
 					h(
-						"button",
-						{
-							className: "vf-slot audio",
-							key: `a${aud.index}`,
+						"span",
+						{ className: "vf-slot audio", key: `a${aud.index}` },
+						h("span", { className: `vf-slot-badge badge-a${((aud.index - 1) % 3) + 1}` }, `A${aud.index}`),
+						h("button", {
+							className: "vf-slot-audio",
 							type: "button",
 							title: t("playVoice"),
-							onClick: () => {
-								if (!aud.path) return;
-								const audio = new Audio(fileUrl(project.id, aud.path));
-								audio.play().catch(() => {});
-							},
-						},
-						h("span", { className: `vf-slot-badge badge-a${((aud.index - 1) % 3) + 1}` }, `A${aud.index}`),
-						h("span", { className: "vf-slot-audio" }, "▶"),
-						h("figcaption", null, aud.label),
+							onClick: () => { if (aud.path) new Audio(fileUrl(project.id, aud.path)).play().catch(() => {}); },
+						}, "▶"),
+						h("span", { className: "vf-slot-label" }, aud.label),
+						h("button", { className: "vf-slot-del inline", type: "button", title: t("removeSlot"), onClick: () => removeAudio(aud.index) }, "−"),
 					),
 				),
+				h("button", { className: "vf-slot-add audio", type: "button", title: t("addAudio"), onClick: () => setPicking("audio") }, "+"),
 				mismatch.length > 0 ? h("span", { className: "vf-warn", title: mismatch.map((m) => m.text).join("、") }, `⚠ ${mismatch.map((m) => m.text).join("、")} 没有对应素材`) : null,
+				picking
+					? h(
+							"div",
+							{ className: "vf-mask", role: "dialog", "aria-modal": "true", onClick: () => setPicking(null) },
+							h(
+								"div",
+								{ className: "vf-modal vf-picker", onClick: (e) => e.stopPropagation() },
+								h("div", { className: "vf-modal-title" }, picking === "image" ? t("pickImage") : t("pickVoice")),
+								h("div", { className: "vf-hint" }, picking === "image" ? t("pickImageHint") : t("pickVoiceHint")),
+								h(
+									"div",
+									{ className: "vf-pick-grid" },
+									(picking === "image" ? imageChoices : audioChoices).map((entity) =>
+										h(
+											"button",
+											{
+												key: entity.id,
+												className: "vf-pick-item",
+												type: "button",
+												onClick: () => {
+													if (picking === "image") addImage(entity.id);
+													else addAudio(entity.id);
+													setPicking(null);
+												},
+											},
+											picking === "image" && thumb(entity)
+												? h("img", { src: thumb(entity), alt: entity.label })
+												: h("span", { className: "vf-pick-icon" }, picking === "audio" ? "🔊" : "—"),
+											h("span", { className: "vf-pick-label" }, entity.label || entity.id),
+										),
+									),
+								),
+								h(
+									"div",
+									{ className: "vf-row" },
+									h("span", { className: "vf-spacer" }),
+									h("button", { className: "vf-btn", type: "button", onClick: () => setPicking(null) }, t("cancel")),
+								),
+							),
+						)
+					: null,
 			);
 		}
 
@@ -1351,7 +1409,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			onLock,
 			onTranslate,
 			onFrames,
-			onSlotChange,
+			onSlots,
 			onUnpin,
 			recipes,
 			onRecipe,
@@ -1497,7 +1555,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 							),
 				),
 
-				h(RefSlots, { project, slots: shot.slots, positive, entities, onSlotChange, onUnpin, shotId: shot.id }),
+				h(RefSlots, { project, slots: shot.slots, positive, entities, assets, onSlots, onUnpin, shotId: shot.id }),
 
 				draft
 					? h(React.Fragment, null,
@@ -2270,6 +2328,16 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 				}
 			};
 
+			// 整份槽位写回(加/减/换序),编号由服务端重算
+			const setSlots = async (shotId, patch) => {
+				try {
+					await api("shot.setSlots", { project: projectId, shotId, ...patch });
+					await load();
+				} catch (e) {
+					setError(`${t("actionFailed")}: ${e.message}`);
+				}
+			};
+
 			// 解除钉死:清掉 refs,这一镜改回「按实体基准实时解析」
 			const unpinRefs = async (shotId) => {
 				try {
@@ -2783,7 +2851,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 											onLock: lock,
 											onTranslate: translate,
 											onFrames: setFrames,
-											onSlotChange: setSlot,
+											onSlots: setSlots,
 											onUnpin: unpinRefs,
 											recipes,
 											onRecipe: switchRecipe,
