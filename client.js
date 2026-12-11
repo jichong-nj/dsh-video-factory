@@ -1291,7 +1291,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 		}
 
 		/** 小窗对话:浮球 → 右侧面板。开局只有模型,没有工具。 */
-		function FloatingChat({ projectId }) {
+		function FloatingChat({ projectId, onChanged }) {
 			const [open, setOpen] = useState(false);
 			const [messages, setMessages] = useState([]);
 			const [input, setInput] = useState("");
@@ -1310,20 +1310,35 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 				if (element) element.scrollTop = element.scrollHeight;
 			}, [messages, busy, open]);
 
+			// 发给真会话;之后轮询 chat.read,把 agent 的动作和回复补进来
 			const send = async () => {
 				const text = input.trim();
 				if (!text || busy) return;
 				const next = [...messages, { role: "user", text }];
+				const startedAt = Date.now();
 				setMessages(next);
 				setInput("");
 				setBusy(true);
 				try {
-					const out = await api("chat.ask", { project: projectId, messages: next, model: model ?? undefined });
-					const calls = (out.toolCalls ?? []).map((call) => ({
-						role: "tool",
-						text: `${call.name} ${Object.keys(call.args ?? {}).filter((key) => key !== "project").map((key) => `${key}=${String(call.args[key]).slice(0, 40)}`).join(" ")}${call.result?.error ? ` ✗ ${call.result.error}` : call.result?.changed?.length ? ` → 改了 ${call.result.changed.map((item) => item.field).join("/")}` : ""}`,
-					}));
-					setMessages([...next, ...calls, { role: "assistant", text: out.text || "(空回答)" }]);
+					await api("chat.open", { project: projectId });
+					await api("chat.send", { project: projectId, text });
+					let merged = next;
+					for (let i = 0; i < 40; i += 1) {
+						await new Promise((resolve) => setTimeout(resolve, 1500));
+						const out = await api("chat.read", { project: projectId }).catch(() => null);
+						if (!out) break;
+						const actions = (out.actions ?? [])
+							.filter((entry) => entry.at >= startedAt)
+							.map((entry) => ({ role: "tool", text: entry.text }));
+						const replies = (out.messages ?? []).map((entry) => ({ role: entry.role, text: entry.text }));
+						merged = [...next, ...actions, ...replies];
+						setMessages(merged);
+						onChanged?.();
+						if (replies.some((entry) => entry.role === "assistant")) break;
+					}
+					if (!merged.some((entry) => entry.role === "assistant")) {
+						setMessages([...merged, { role: "error", text: "已交给 agent,但还没拿到文字回复;数据若已改动,分镜列表会自动刷新。" }]);
+					}
 				} catch (e) {
 					setMessages([...next, { role: "error", text: String(e.message) }]);
 				} finally {
@@ -3088,7 +3103,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 					tabs,
 					tab === "script" ? scriptPane : tab === "assets" ? assetsPane : tab === "shots" ? shotsPane : filmPane,
 				),
-				h(FloatingChat, { projectId }),
+				h(FloatingChat, { projectId, onChanged: () => load() }),
 				batchOpen
 					? h(BatchDialog, {
 							items: timeline,
