@@ -418,6 +418,28 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 .vf-meta-box .vf-box{min-height:72px;}
 .vf-box.single{min-height:0;padding:4px 8px;}
 .vf-box.mono{font-family:ui-monospace,monospace;font-size:12px;}
+/* 小窗对话:浮球 + 右侧面板 */
+.vf-chat-ball{position:fixed;right:20px;bottom:20px;z-index:900;width:48px;height:48px;border-radius:50%;border:none;cursor:pointer;font-size:20px;color:#fff;background:var(--dsw-alias-state-business-primary,#2f6fed);box-shadow:0 8px 24px rgba(0,0,0,.18);}
+.vf-chat-ball:hover{transform:translateY(-1px);}
+.vf-chat-panel{position:fixed;right:16px;bottom:16px;z-index:901;width:380px;max-width:calc(100vw - 32px);height:min(560px,calc(100vh - 32px));display:flex;flex-direction:column;border-radius:14px;border:1px solid var(--dsw-alias-border-l3,#e2e8f0);background:var(--dsw-alias-bg-layer-1,#fff);box-shadow:0 12px 32px rgba(0,0,0,.18);overflow:hidden;}
+.vf-chat-head{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--dsw-alias-border-l2,#eef2f7);}
+.vf-chat-title{font-size:12.5px;font-weight:600;margin-right:auto;}
+.vf-chat-select{font:inherit;font-size:11px;max-width:96px;border-radius:8px;border:1px solid var(--dsw-alias-border-l3,#e2e8f0);background:transparent;color:inherit;padding:2px 4px;}
+.vf-chat-close{border:none;background:transparent;font-size:16px;line-height:1;cursor:pointer;color:var(--dsw-alias-label-secondary,#64748b);}
+.vf-chat-body{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px;}
+.vf-chat-empty{color:var(--dsw-alias-label-tertiary,#94a3b8);font-size:12px;line-height:1.6;}
+.vf-chat-msg{max-width:88%;padding:7px 10px;border-radius:12px;font-size:12.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word;}
+.vf-chat-msg.user{align-self:flex-end;background:var(--dsw-alias-state-business-primary,#2f6fed);color:#fff;}
+.vf-chat-msg.assistant{align-self:flex-start;background:var(--dsw-alias-bg-layer-2,#f1f5f9);color:inherit;}
+.vf-chat-msg.error{align-self:center;background:#fef2f2;color:#b91c1c;font-size:11.5px;}
+.vf-chat-composer{display:flex;align-items:flex-end;gap:6px;padding:8px;border-top:1px solid var(--dsw-alias-border-l2,#eef2f7);}
+.vf-chat-input{flex:1;resize:none;font:inherit;font-size:12.5px;line-height:1.5;padding:8px 12px;border-radius:16px;border:1px solid var(--dsw-alias-border-l3,#cbd5e1);background:var(--dsw-specific-input-major,transparent);color:inherit;outline:none;}
+.vf-chat-input:focus{border-color:var(--dsw-alias-state-business-primary,#2f6fed);}
+.vf-chat-mic,.vf-chat-send{flex:none;width:32px;height:32px;border-radius:50%;border:none;cursor:pointer;font-size:14px;}
+.vf-chat-mic{background:var(--dsw-alias-bg-layer-2,#f1f5f9);color:inherit;}
+.vf-chat-mic.on{background:#ef4444;color:#fff;}
+.vf-chat-send{background:var(--dsw-alias-state-business-primary,#2f6fed);color:#fff;}
+.vf-chat-send:disabled{opacity:.4;cursor:default;}
 .vf-card-form{grid-column:1/-1;display:flex;flex-direction:column;gap:10px;}
 
 /* 保存/放弃钉在整张卡片最底部,居中 */
@@ -1265,6 +1287,192 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 					),
 				),
 			);
+		}
+
+		/** 小窗对话:浮球 → 右侧面板。开局只有模型,没有工具。 */
+		function FloatingChat({ projectId }) {
+			const [open, setOpen] = useState(false);
+			const [messages, setMessages] = useState([]);
+			const [input, setInput] = useState("");
+			const [busy, setBusy] = useState(false);
+			const [recording, setRecording] = useState(false);
+			const recorderRef = useRef(null);
+			const chunksRef = useRef([]);
+			const [model, setModel] = useState(() => {
+				try { return JSON.parse(localStorage.getItem("vf-chat-model") || "null"); } catch { return null; }
+			});
+			const [scope, setScope] = useState(() => localStorage.getItem("vf-chat-scope") || "advise");
+
+			const send = async () => {
+				const text = input.trim();
+				if (!text || busy) return;
+				const next = [...messages, { role: "user", text }];
+				setMessages(next);
+				setInput("");
+				setBusy(true);
+				try {
+					const out = await api("chat.ask", { project: projectId, messages: next, model: model ?? undefined });
+					setMessages([...next, { role: "assistant", text: out.text || "(空回答)" }]);
+				} catch (e) {
+					setMessages([...next, { role: "error", text: String(e.message) }]);
+				} finally {
+					setBusy(false);
+				}
+			};
+
+			// 录音:浏览器采 → WAV → voice-stream 的 /transcribe → /polish → 写进输入框
+			const startRecord = async () => {
+				try {
+					const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+					const recorder = new MediaRecorder(stream);
+					chunksRef.current = [];
+					recorder.ondataavailable = (event) => { if (event.data.size > 0) chunksRef.current.push(event.data); };
+					recorder.onstop = async () => {
+						stream.getTracks().forEach((track) => track.stop());
+						setRecording(false);
+						try {
+							const blob = new Blob(chunksRef.current, { type: recorder.mimeType });
+							const wav = await toWavBase64(blob);
+							const res = await fetch("/voice-stream-api/transcribe", {
+								method: "POST",
+								headers: { "content-type": "application/json" },
+								body: JSON.stringify({ audioBase64: wav }),
+							});
+							const payload = await res.json().catch(() => null);
+							if (!payload?.ok) throw new Error(payload?.message ?? "识别失败");
+							let text = String(payload.data?.text ?? "").trim();
+							if (!text) return;
+							try {
+								const polished = await fetch("/voice-stream-api/polish", {
+									method: "POST",
+									headers: { "content-type": "application/json" },
+									body: JSON.stringify({ text }),
+								});
+								const pr = await polished.json().catch(() => null);
+								if (pr?.ok && typeof pr.data?.text === "string" && pr.data.text.trim() !== "") text = pr.data.text.trim();
+							} catch {}
+							setInput((prev) => (prev ? `${prev} ${text}` : text));
+						} catch (e) {
+							setMessages((prev) => [...prev, { role: "error", text: `语音:${e.message}` }]);
+						}
+					};
+					recorder.start();
+					recorderRef.current = recorder;
+					setRecording(true);
+				} catch (e) {
+					setMessages((prev) => [...prev, { role: "error", text: `麦克风:${e.message}` }]);
+				}
+			};
+			const stopRecord = () => {
+				recorderRef.current?.stop();
+				recorderRef.current = null;
+			};
+
+			if (!open) {
+				return h("button", { className: "vf-chat-ball", type: "button", title: "分镜对话", onClick: () => setOpen(true) }, "💬");
+			}
+			return h(
+				"div",
+				{ className: "vf-chat-panel" },
+				h(
+					"div",
+					{ className: "vf-chat-head" },
+					h("span", { className: "vf-chat-title" }, "分镜对话"),
+					h(
+						"select",
+						{
+							className: "vf-chat-select",
+							value: model?.model ?? "",
+							title: "模型",
+							onChange: (e) => {
+								const next = e.target.value ? { model: e.target.value } : null;
+								setModel(next);
+								try { localStorage.setItem("vf-chat-model", JSON.stringify(next)); } catch {}
+							},
+						},
+						h("option", { value: "" }, "默认模型"),
+					),
+					h(
+						"select",
+						{
+							className: "vf-chat-select",
+							value: scope,
+							title: "权限",
+							onChange: (e) => { setScope(e.target.value); try { localStorage.setItem("vf-chat-scope", e.target.value); } catch {} },
+						},
+						h("option", { value: "advise" }, "只给建议"),
+						h("option", { value: "edit" }, "可改分镜"),
+						h("option", { value: "full" }, "全部"),
+					),
+					h("button", { className: "vf-chat-close", type: "button", title: "收起", onClick: () => setOpen(false) }, "×"),
+				),
+				h(
+					"div",
+					{ className: "vf-chat-body" },
+					messages.length === 0
+						? h("div", { className: "vf-chat-empty" }, "问它这镜怎么改。现在还没有工具,它只能给建议。")
+						: messages.map((item, index) =>
+								h("div", { className: `vf-chat-msg ${item.role}`, key: index }, item.text),
+							),
+					busy ? h("div", { className: "vf-chat-msg assistant" }, "思考中…") : null,
+				),
+				h(
+					"div",
+					{ className: "vf-chat-composer" },
+					h("textarea", {
+						className: "vf-chat-input",
+						rows: 2,
+						value: input,
+						placeholder: recording ? "正在录音…再点一次结束" : "说点什么…",
+						onChange: (e) => setInput(e.target.value),
+						onKeyDown: (e) => {
+							if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
+						},
+					}),
+					h(
+						"button",
+						{ className: recording ? "vf-chat-mic on" : "vf-chat-mic", type: "button", title: "语音", onClick: () => (recording ? stopRecord() : startRecord()) },
+						"🎤",
+					),
+					h("button", { className: "vf-chat-send", type: "button", disabled: busy || !input.trim(), onClick: send }, "→"),
+				),
+			);
+		}
+
+		/** Blob(webm/ogg) → 16k 单声道 WAV 的 base64 */
+		async function toWavBase64(blob) {
+			const buffer = await blob.arrayBuffer();
+			const ctx = new (window.AudioContext || window.webkitAudioContext)();
+			const decoded = await ctx.decodeAudioData(buffer);
+			const mono = decoded.getChannelData(0);
+			const pcm = new Int16Array(mono.length);
+			for (let i = 0; i < mono.length; i += 1) {
+				const value = Math.max(-1, Math.min(1, mono[i]));
+				pcm[i] = value < 0 ? value * 0x8000 : value * 0x7fff;
+			}
+			const header = new ArrayBuffer(44);
+			const view = new DataView(header);
+			const write = (offset, text) => { for (let i = 0; i < text.length; i += 1) view.setUint8(offset + i, text.charCodeAt(i)); };
+			write(0, "RIFF");
+			view.setUint32(4, 36 + pcm.byteLength, true);
+			write(8, "WAVEfmt ");
+			view.setUint32(16, 16, true);
+			view.setUint16(20, 1, true);
+			view.setUint16(22, 1, true);
+			view.setUint32(24, decoded.sampleRate, true);
+			view.setUint32(28, decoded.sampleRate * 2, true);
+			view.setUint16(32, 2, true);
+			view.setUint16(34, 16, true);
+			write(36, "data");
+			view.setUint32(40, pcm.byteLength, true);
+			const bytes = new Uint8Array(44 + pcm.byteLength);
+			bytes.set(new Uint8Array(header), 0);
+			bytes.set(new Uint8Array(pcm.buffer), 44);
+			let binary = "";
+			const chunk = 0x8000;
+			for (let i = 0; i < bytes.length; i += chunk) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+			await ctx.close();
+			return btoa(binary);
 		}
 
 		function ShotCard({
@@ -2879,6 +3087,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 					tabs,
 					tab === "script" ? scriptPane : tab === "assets" ? assetsPane : tab === "shots" ? shotsPane : filmPane,
 				),
+				h(FloatingChat, { projectId }),
 				batchOpen
 					? h(BatchDialog, {
 							items: timeline,
