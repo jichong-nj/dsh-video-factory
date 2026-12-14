@@ -1349,6 +1349,20 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 					h("div", { className: "vf-modal-title" }, "工作流"),
 					h("div", { className: "vf-hint" }, "标记「全局」的来自公共工作流库,任何一集都能启用;启用后这一集默认用它。"),
 					error ? h("div", { className: "vf-err", role: "alert" }, error) : null,
+					h(
+						"details",
+						{ className: "vf-recipe-import" },
+						h("summary", null, "导入新工作流(从本机 API 格式 json)"),
+						h(RecipeImport, {
+							onDone: async (result) => {
+								await load();
+								onChanged?.();
+								setError("");
+								setItems(null);
+								await load();
+							},
+						}),
+					),
 					items === null
 						? h("div", { className: "vf-hint" }, t("loading"))
 						: items.length === 0
@@ -3174,16 +3188,9 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 				!recipes.length
 					? h(
 							"div",
-							{ className: "vf-col2" },
-							h("div", { className: "vf-err" }, t("notConfigured")),
-							h(RecipeImport, {
-								onDone: async (result) => {
-									await load();
-									setNotice(
-										`${t("imported", { id: result.recipe?.id ?? "" })}${result.report?.notes?.length ? ` · ${result.report.notes.join(" · ")}` : ""}`,
-									);
-								},
-							}),
+							{ className: "vf-row" },
+							h("span", { className: "vf-hint" }, "本集还没有启用工作流。"),
+							h("button", { className: "vf-btn primary", type: "button", onClick: () => setRecipeOpen(true) }, "选择工作流"),
 						)
 					: null,
 				total === 0
