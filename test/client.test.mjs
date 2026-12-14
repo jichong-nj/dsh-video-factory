@@ -336,6 +336,14 @@ test("批量进度条:中断后停表,不再说「正在生成」", () => {
 	assert.match(src, /停在 \$\{batch\.current\}/, "中断时应该写「停在 sXXXX」而不是「正在生成」");
 });
 
+test("工作流导入表单能渲染(防再引用未定义的 path)", () => {
+	const src = fs.readFileSync(path.join(import.meta.dirname, "..", "client.js"), "utf8");
+	const at = src.indexOf("function RecipeImport");
+	assert.ok(at > 0, "找不到 RecipeImport");
+	const body = src.slice(at, at + 1200);
+	assert.match(body, /const \[path, setPath\] = useState/, "path 必须先声明");
+});
+
 test("版本弹窗能查看该版的调用请求", () => {
 	const { RequestPanel } = plugin.__test;
 	assert.equal(typeof RequestPanel, "function");

@@ -1236,7 +1236,8 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 
 		/** 从本机路径导入 API 格式工作流。 */
 		function RecipeImport({ onDone }) {
-			const [files, setFiles] = useState([]);
+			// 这个组件只要一个路径输入框;之前重构时把 state 换成了 files,下面的 path 就没定义过
+			const [path, setPath] = useState("");
 			const [busy, setBusy] = useState(false);
 			const [error, setError] = useState("");
 			const submit = async () => {
