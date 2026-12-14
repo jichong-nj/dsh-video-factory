@@ -45,6 +45,50 @@ export function apply(ctx, rawConfig) {
 		defaultModel: () => ctx.get?.("agentDefaultModel")?.currentSelection?.() ?? null,
 		llmMaxTokens: config.llmMaxTokens,
 	});
+	// 第二阶段要拿宿主服务:会话控制器、preset 注册表
+	service.ctx = ctx;
+	// 小窗 preset 里的极简工具插件靠这个名字拿服务
+	try {
+		ctx.provide?.("videoFactory", service);
+	} catch (error) {
+		ctx?.logger?.warn?.("[video-factory] provide videoFactory 失败", error);
+	}
+	// 注册「分镜小窗」preset:persona + 只含 video_shot_patch 的插件 + 上下文压缩
+	ctx.inject?.(["agentPresets"], (scope) => {
+		scope.effect(() => {
+			let disposed = null;
+			let cancelled = false;
+			scope.agentPresets
+				.register({
+					id: "video-panel",
+					name: "分镜小窗",
+					description: "只带 video_shot_patch 的分镜助手",
+					order: 90,
+					plugins: [
+						{
+							id: "persona",
+							name: "@deepseek-ai/dsh-persona",
+							config: {
+								prefix:
+									"你是这本儿童动画的分镜助手。用中文回答,先看再改:要看某一镜就调用 video_shot_patch(只传 project 和 shot),要改就传字段。改完用一两句话说明改了什么。只在用户要求的范围内改动,不要顺手美化其他分镜。",
+								complete: true,
+								includeRuntimeContext: false,
+							},
+						},
+						{ id: "panel-tool", name: "dsh-video-factory/panel-tool" },
+					],
+				})
+				.then((dispose) => {
+					if (cancelled) dispose?.();
+					else disposed = dispose;
+				})
+				.catch((error) => scope?.logger?.warn?.("[video-factory] 注册分镜小窗 preset 失败", error));
+			return () => {
+				cancelled = true;
+				disposed?.();
+			};
+		}, "video-factory: panel preset");
+	});
 
 	// 启动时对账:内存状态丢了不要紧,磁盘记录 + ComfyUI 队列才是真源
 	(async () => {
@@ -52,7 +96,7 @@ export function apply(ctx, rawConfig) {
 			for (const project of service.listProjects()) {
 				await service.reconcile(project.id).catch(() => {});
 				await service.migrateShotLocks(project.id).catch(() => {});
-				await service.migrateShotRefs(project.id).catch(() => {});
+				await service.syncRefsForProject(project.id).catch(() => {});
 				await service.healStuckShots(project.id).catch(() => {});
 			}
 		} catch (error) {

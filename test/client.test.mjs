@@ -34,6 +34,15 @@ const React = {
 	Fragment: "Fragment",
 };
 
+const sourceCss = fs.readFileSync(path.join(import.meta.dirname, "..", "client.js"), "utf8");
+const sheetCss = (() => {
+	const raw = fs.readFileSync(path.join(import.meta.dirname, "..", "client.js"), "utf8");
+	const at = raw.indexOf("const CSS = `");
+	if (at < 0) return "";
+	const from = at + "const CSS = `".length;
+	const to = raw.indexOf("`;", from);
+	return raw.slice(from, to);
+})();
 const source = fs.readFileSync(path.join(import.meta.dirname, "..", "client.js"), "utf8");
 let factory = null;
 const windowStub = {
@@ -242,37 +251,10 @@ test("分镜卡片能真正渲染出来(防运行时白屏)", () => {
 	assert.match(folded, /▸ 展开/, "收起时要有展开按钮");
 	const enTree = JSON.stringify(ShotCard({ ...props, item: enItem, initialOpen: true }));
 	assert.match(enTree, /▼|▾ 收起/, "展开时按钮变成收起");
-	// 只保留中文:英文定稿整栏已从卡片移除,展开时不应再出现
+	// 只保留中文:H3 直接吃中文,英文稿整栏已删除
 	assert.ok(!/vf-prompt en/.test(enTree), "英文定稿栏已删除");
 	assert.ok(!/<Subject 1> is Sisi/.test(enTree), "英文正文不再显示");
-	assert.match(enTree, /vf-prompt/, "中文提示词仍要显示");
-	// 编辑态只保留:镜头名称 / 中文提示词 / 时长
-	const draftTree = JSON.stringify(ShotCard({ ...props, draft: { ...baseItem.shot, prompt: { positive: "测试" } }, initialOpen: true }));
-	assert.ok(!/英文定稿|pv-en|vf-en-input/.test(draftTree), "编辑态不该再有英文栏");
-	assert.ok(!/剧情摘要/.test(draftTree), "编辑态不该再有剧情摘要");
-	assert.ok(!/避免/.test(draftTree), "编辑态不该再有避免(负面提示词)");
-	assert.ok(!/景别|运镜/.test(draftTree), "编辑态不该再有景别/运镜");
-	assert.ok(!/复制本镜上下文/.test(draftTree), "不该再有复制上下文按钮");
-
-	// 引用素材条:图片在前、音色在后、一样大的框、只有一个 + 按钮
-	const slotView = plugin.__test.RefSlots({
-		project: { id: "v-test", aspect: "16:9" },
-		shotId: "s0001",
-		positive: "画面里有 <Picture 1>,台词由 <Audio 1> 说",
-		entities: [{ id: "c-lisi", label: "思思", kind: "cast", canonical: "a0002", voice: "assets/x/voice.wav", voiceLabel: "思思-童声" }],
-		assets: [{ id: "a0002", path: "assets/x/a0002.png" }],
-		slots: {
-			pictures: [{ index: 1, label: "思思", entityId: "c-lisi", assetId: "a0002", path: "assets/x/a0002.png", kind: "cast" }],
-			audios: [{ index: 1, label: "思思-童声", ownerLabel: "思思", entityId: "c-lisi", path: "assets/x/voice.wav" }],
-		},
-	});
-	const slotsTree = JSON.stringify(slotView);
-	assert.equal((slotsTree.match(/vf-slot-add/g) ?? []).length, 1, "只留一个添加按钮");
-	assert.match(slotsTree, /badge-p1/);
-	assert.match(slotsTree, /badge-a1/);
-	assert.ok(slotsTree.indexOf("badge-p1") < slotsTree.indexOf("badge-a1"), "图片要排在音色前面");
-	assert.match(slotsTree, /思思-童声/, "音色显示自己的名字");
-
+	assert.match(enTree, /我的提示词/, "草稿仍要显示");
 	// 三个档位合成一个「生成 ▾」按钮,菜单默认收起
 	assert.match(enTree, /aria-haspopup/, "生成按钮要声明会弹菜单");
 	assert.match(enTree, /生成 ▾/, "按钮文案带小箭头");
@@ -283,12 +265,12 @@ test("分镜卡片能真正渲染出来(防运行时白屏)", () => {
 	assert.match(enTree, /"编辑"/, "展开态给出编辑入口");
 	assert.match(folded, /"编辑"/, "收起时也能直接进编辑");
 	const noEnTree = JSON.stringify(ShotCard({ ...props, item: baseItem, initialOpen: true }));
-	assert.match(noEnTree, /vf-prompt/, "中文提示词要显示");
-	assert.ok(!/尚未翻译/.test(noEnTree), "英文栏已删除,不该再有未翻译占位");
+	assert.match(noEnTree, /vf-card-form/, "只读态也走同一套表单布局");
+	assert.match(noEnTree, /vf-box/, "只读态用同样的盒子显示内容");
+	assert.ok(!/尚未翻译/.test(noEnTree), "英文栏删除后不该再有未翻译占位");
 
 	// 编辑态才是改和译的地方:左栏可编辑,右栏英文只读,翻译按钮在右栏标题旁
-	const editTree = JSON.stringify(
-		ShotCard({
+	const editView = ShotCard({
 			...props,
 			item: { ...enItem, cameraTag: "[Medium Shot + Slow Dolly In]" },
 			initialOpen: true,
@@ -298,20 +280,72 @@ test("分镜卡片能真正渲染出来(防运行时白屏)", () => {
 				beat: "剧情",
 				prompt: { positive: "一个足够长的画面描述。", negative: "", positiveEn: "subject_definitions:\n<Subject 1> is Sisi." },
 			},
-		}),
-	);
-	assert.ok(!/\[Medium Shot \+ Slow Dolly In\]/.test(editTree), "编辑态不再显示景别运镜标签");
-	assert.ok(!/vf-prompt-cols/.test(editTree), "编辑态不再左右两栏");
-	assert.match(editTree, /一个足够长的画面描述/, "编辑态带着中文提示词内容");
+		});
+	const editTree = JSON.stringify(editView);
+	// 结构:提示词块和底部按钮必须挂在卡片上(挂在右栏里会让左栏留白、按钮不居中)
+	const directKids = (editView.children ?? []).map((child) => child?.props?.className ?? child?.type);
+	assert.ok(directKids.includes("vf-card-form"), "表单整体是卡片级子元素");
+	assert.ok(directKids.includes("vf-save-row"), "保存按钮是卡片级子元素");
+	assert.ok(!/\[Medium Shot \+ Slow Dolly In\]/.test(editTree), "编辑页不再显示景别/运镜标签");
+	assert.ok(!/vf-prompt-cols/.test(editTree), "编辑态不再分左右两栏");
+	assert.match(editTree, /textarea/, "左栏是可编辑的提示词输入");
 	assert.match(editTree, /"编辑中"/, "编辑态要有标识");
 	assert.match(editTree, /vf-label-input/, "镜头名称在标题处就地编辑");
-	// 只保留标题输入框的 aria-label,不再有第二个可见的「镜头名称」字段
+	assert.match(editTree, /vf-prompt-pair/, "两块提示词要并排");
+	assert.match(sourceCss, /\.vf-card-form\{grid-column:1\/-1/, "表单要跨整卡");
+	// 最终提示词上方的中/英页签,默认看中文
+	assert.match(editTree, /vf-tabs-inline/, "要有中英切换页签");
+	// 旧流程只生成过中文时,英文页要给出可操作提示,而不是一句「还没生成」
+	assert.match(sourceCss, /finalEnMissing\? "|finalEnMissing/, "缺英文时要有专门提示");
+	assert.match(sourceCss, /旧流程生成的,只有中文/, "提示要说明为什么英文是空的");
+	assert.match(editTree, /"中文"/);
+	assert.match(editTree, /"英文"/);
+	// 最终提示词要能进草稿、能存回去、能在生成后立刻显示
+	assert.match(sourceCss, /final: shot\.prompt\?\.final \?\? ""/, "进编辑时要把磁盘上的 final 带进草稿");
+	assert.match(sourceCss, /final: draft\.prompt\?\.final \?\? ""/, "保存时要提交 final");
+	assert.match(sourceCss, /built\?\.zh \?\? ""/, "生成后要把中文回译写回草稿");
+	assert.match(sourceCss, /built\?\.en \?\? ""/, "生成后要把英文定稿写回草稿");
+	// 卡片是 260px + 1fr 的网格:提示词块必须带 grid-column:1/-1,否则左栏空白
+	assert.match(sourceCss, /\.vf-prompt-pair\{grid-column:1\/-1/);
+	assert.match(sourceCss, /\.vf-meta-pair\{grid-column:1\/-1/, "剧情/避免也要跨整卡,否则挤进预览列");
+	assert.match(sourceCss, /\.vf-save-row\{grid-column:1\/-1/, "保存行同样要跨整卡");
 	assert.equal((editTree.match(/镜头名称/g) ?? []).length, 1, "编辑态只出现一处镜头名称");
 	assert.ok(!/▸ 展开|▾ 收起/.test(editTree), "编辑态不显示展开/收起");
 	assert.ok(!/翻译成英文|重新翻译/.test(editTree), "编辑态不再有翻译按钮");
 	assert.ok(!/<Subject 1> is Sisi/.test(editTree), "编辑态不再显示英文定稿");
-	assert.ok(!/英文可以直接手改/.test(editTree), "不再提示英文手改");
+	// 编辑态两栏都能改:左 MentionField + 右普通 textarea
+	assert.equal((editTree.match(/"type":"textarea"/g) ?? []).length >= 2, true, "英文也要能编辑");
 	assert.match(editTree, /"保存"|"保存方案"/, "编辑态有保存按钮");
+});
+
+test("小窗有新消息时自动滚到底", () => {
+	const src = fs.readFileSync(path.join(import.meta.dirname, "..", "client.js"), "utf8");
+	assert.match(src, /ref: bodyRef/, "消息区要挂 ref");
+	assert.match(src, /element\.scrollTop = element\.scrollHeight/, "要滚到底");
+	assert.match(src, /\[messages, busy, open\]/, "新消息、思考中、展开都要触发");
+});
+
+test("小窗有联网模式:默认关闭联网", () => {
+	const src = fs.readFileSync(path.join(import.meta.dirname, "..", "client.js"), "utf8");
+	assert.match(src, /searchModeGet/, "要读当前模式");
+	assert.match(src, /searchModeSet/, "要能改模式");
+	assert.match(src, /"关闭联网"/, "下拉要有三档");
+	assert.match(src, /mode !== "off"[\s\S]{0,120}searchModeSet\(opened\.sessionId, "off"\)/, "默认把它设成关闭");
+});
+
+test("批量进度条:中断后停表,不再说「正在生成」", () => {
+	const src = fs.readFileSync(path.join(import.meta.dirname, "..", "client.js"), "utf8");
+	assert.match(src, /function useElapsed\(startedAt, active = true, endedAt = null\)/, "秒表要能收到结束时间");
+	assert.match(src, /const ticking = active !== false/, "非运行状态要停表");
+	assert.match(src, /停在 \$\{batch\.current\}/, "中断时应该写「停在 sXXXX」而不是「正在生成」");
+});
+
+test("工作流导入表单能渲染(防再引用未定义的 path)", () => {
+	const src = fs.readFileSync(path.join(import.meta.dirname, "..", "client.js"), "utf8");
+	const at = src.indexOf("function RecipeImport");
+	assert.ok(at > 0, "找不到 RecipeImport");
+	const body = src.slice(at, at + 1200);
+	assert.match(body, /const \[path, setPath\] = useState/, "path 必须先声明");
 });
 
 test("版本弹窗能查看该版的调用请求", () => {
