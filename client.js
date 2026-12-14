@@ -45,7 +45,7 @@ window.__ModuleLoader__.load({
 			workingRevise: "正在改写剧本", workingReviseHint: "模型在读当前剧本并按你的要求重写。",
 			workingSave: "正在保存剧本", workingSaveHint: "写入新版本并提交。",
 			needRefine: "这一镜还没有提示词", outlineBadge: "待写提示词",
-			edit: "编辑", savePlan: "保存方案", mentionHint: "输入 @ 选择角色/场景/道具", quoteWarn: "提示词里有引号台词,会和台词字段冲突", kindCast: "角色", kindLocs: "场景", kindProps: "道具", kindStyle: "风格",
+			deleteAgain: "再点一次删除", deleteAsset: "删除这张素材", edit: "编辑", savePlan: "保存方案", mentionHint: "输入 @ 选择角色/场景/道具", quoteWarn: "提示词里有引号台词,会和台词字段冲突", kindCast: "角色", kindLocs: "场景", kindProps: "道具", kindStyle: "风格",
 			dialogue: "台词", speaker: "说话人", lineText: "说什么", addDialogue: "添加台词", removeLine: "删除这句",
 			inject: "全局提示词", injectTitle: "全局提示词注入", injectPositive: "追加到每条提示词(正向)", injectNegative: "不想要的东西(负面)",
 			injectPositiveHint: "例:画面干净,不出现任何文字、字幕、水印、logo。留空则不追加。",
@@ -117,7 +117,7 @@ window.__ModuleLoader__.load({
 			workingRevise: "Revising the script", workingReviseHint: "The model is rewriting your script as instructed.",
 			workingSave: "Saving the script", workingSaveHint: "Writing a new version and committing.",
 			needRefine: "This shot has no prompt yet", outlineBadge: "No prompt",
-			edit: "Edit", savePlan: "Save plan", mentionHint: "Type @ to pick a character, location or prop", quoteWarn: "Quoted speech in the prompt conflicts with the dialogue field", kindCast: "Cast", kindLocs: "Location", kindProps: "Prop", kindStyle: "Style",
+			deleteAgain: "Click again to delete", deleteAsset: "Delete this asset", edit: "Edit", savePlan: "Save plan", mentionHint: "Type @ to pick a character, location or prop", quoteWarn: "Quoted speech in the prompt conflicts with the dialogue field", kindCast: "Cast", kindLocs: "Location", kindProps: "Prop", kindStyle: "Style",
 			dialogue: "Dialogue", speaker: "Speaker", lineText: "Line", addDialogue: "Add line", removeLine: "Remove line",
 			inject: "Global prompt", injectTitle: "Global prompt injection", injectPositive: "Appended to every prompt", injectNegative: "Things to avoid",
 			injectPositiveHint: "e.g. Clean frame, no text, subtitles, watermarks or logos. Leave empty to skip.",
@@ -447,12 +447,6 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 .vf-preview video,.vf-preview .ph{width:100%;}
 .vf-main{min-width:0;display:flex;flex-direction:column;gap:8px;}
 /* 引用素材条:S1=Subject1=Picture1 */
-.vf-slots{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:2px 0 6px;border-bottom:1px dashed var(--dsw-alias-border-l3,#e6e6e6);margin-bottom:6px;}
-.vf-slot{position:relative;width:64px;display:flex;flex-direction:column;align-items:center;gap:3px;margin:0;padding:0;border:none;background:transparent;color:inherit;}
-.vf-slot img,.vf-slot-ph,.vf-slot-play{width:64px;height:64px;object-fit:cover;border-radius:6px;border:1px solid var(--dsw-alias-border-l3,#ddd);background:var(--dsw-alias-bg-layer-2,#f4f4f4);}
-.vf-slot-ph{display:flex;align-items:center;justify-content:center;color:var(--dsw-alias-label-tertiary,#999);font-size:11px;}
-.vf-slot-play{display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;}
-.vf-slot figcaption{font-size:11px;color:var(--dsw-alias-label-secondary,#666);max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .vf-slot-x{position:absolute;top:-6px;right:-6px;z-index:3;width:17px;height:17px;line-height:1;border-radius:999px;border:none;background:#ef4444;color:#fff;font-size:12px;cursor:pointer;padding:0;}
 .vf-slot-plus{width:52px;height:52px;border-radius:8px;border:1.5px dashed var(--dsw-alias-border-l3,#cbd5e1);background:transparent;color:var(--dsw-alias-label-secondary,#64748b);font-size:20px;cursor:pointer;align-self:flex-start;}
 .vf-slot-plus:hover{border-color:var(--dsw-alias-state-business-primary,#2f6fed);color:var(--dsw-alias-state-business-primary,#2f6fed);}
