@@ -293,6 +293,31 @@ await test("小窗要用的方法一个都不能少(防误删)", () => {
 	}
 });
 
+await test("工作流:全局库可见、本集可启用、可提升到全局", async () => {
+	const root9 = fs.mkdtempSync(path.join(os.tmpdir(), "vwb-recipe-"));
+	const svc = new VideoService({ root: root9, git: false, llm, defaultModel: () => ({ provider: "fake", model: "m" }), logger: { warn() {} } });
+	const proj = await svc.createProject({ name: "工作流", aspect: "16:9" });
+	const p = svc.store.resolveProject(proj.id);
+	// 项目级一条 + 全局库一条
+	const globalDir = svc.store.recipesDir(null);
+	fs.mkdirSync(globalDir, { recursive: true });
+	fs.mkdirSync(svc.store.recipesDir(p), { recursive: true });
+	const recipe = (id, kind, promptKey) => ({ id, kind, name: id, revision: 1, file: "w.json", params: { prompt: promptKey }, needs: ["prompt"] });
+	fs.writeFileSync(path.join(globalDir, "g1.json"), JSON.stringify(recipe("g1", "t2v", "1.inputs.text")));
+	fs.writeFileSync(path.join(svc.store.recipesDir(p), "p1.json"), JSON.stringify(recipe("p1", "r2v", "1.inputs.text")));
+
+	const list = svc.listRecipesForUI(proj.id);
+	assert.deepEqual(list.map((item) => [item.id, item.scope]).sort(), [["g1", "global"], ["p1", "project"]]);
+
+	await svc.useRecipe(proj.id, { recipeId: "g1" });
+	const after = svc.store.resolveProject(proj.id);
+	assert.ok((after.recipes?.enabled ?? []).includes("g1"), "要进启用列表");
+	assert.equal(after.recipes?.default?.t2v, "g1", "要设成该类型的默认");
+
+	await svc.promoteRecipe(proj.id, { recipeId: "p1" });
+	assert.ok(fs.existsSync(path.join(globalDir, "p1.json")), "本集的要能提升到全局");
+});
+
 console.log("\nprompt:");
 for (const line of results) console.log(line);
 console.log(`prompt: ${results.filter((l) => l.startsWith("  ✓")).length} 项`);

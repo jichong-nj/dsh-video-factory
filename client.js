@@ -281,6 +281,9 @@ window.__ModuleLoader__.load({
 .vf-pcard:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,#2f6fed);}
 .vf-pcard[aria-current="true"]{border-color:var(--dsw-alias-state-business-primary,#2f6fed);}
 .vf-pcard .nm{font-size:var(--dsw-font-s-14-font-size,14px);font-weight:600;}
+.vf-recipe-list{display:flex;flex-direction:column;gap:6px;margin:8px 0;max-height:50vh;overflow:auto;}
+.vf-recipe-item{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--dsw-alias-border-l3,#e2e8f0);border-radius:8px;}
+.vf-recipe-name{font-size:12.5px;font-weight:600;}
 .vf-form{display:flex;flex-direction:column;gap:8px;border:1px solid var(--dsw-alias-border-l3,#e6e6e6);border-radius:var(--dsw-radius-md,8px);padding:12px;max-width:520px;}
 .vf-form label{font-size:var(--dsw-font-xxs-12-font-size,11px);color:var(--dsw-alias-label-secondary,#666);}
 .vf-form input,.vf-form select,.vf-form textarea{font:inherit;font-size:var(--dsw-font-xxs-12-font-size,12px);padding:5px 7px;border-radius:var(--dsw-radius-sm,6px);border:1px solid var(--dsw-alias-border-l3,#ddd);background:var(--dsw-specific-input-major,transparent);color:inherit;width:100%;}
@@ -1306,6 +1309,82 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			);
 		}
 
+		/** 工作流选择:全局库里的都能在本集启用,也可以把本集的提升到全局。 */
+		function RecipePicker({ projectId, onClose, onChanged }) {
+			const [items, setItems] = useState(null);
+			const [error, setError] = useState("");
+			const load = useCallback(async () => {
+				try {
+					setItems(await api("recipe.list", { project: projectId }));
+				} catch (e) {
+					setError(e.message);
+				}
+			}, [projectId]);
+			useEffect(() => {
+				load();
+			}, [load]);
+			const use = async (id) => {
+				try {
+					await api("recipe.use", { project: projectId, recipeId: id });
+					await load();
+					onChanged?.();
+				} catch (e) {
+					setError(e.message);
+				}
+			};
+			const promote = async (id) => {
+				try {
+					await api("recipe.promote", { project: projectId, recipeId: id });
+					await load();
+				} catch (e) {
+					setError(e.message);
+				}
+			};
+			return h(
+				"div",
+				{ className: "vf-mask", role: "dialog", "aria-modal": "true", onClick: onClose },
+				h(
+					"div",
+					{ className: "vf-modal", onClick: (e) => e.stopPropagation() },
+					h("div", { className: "vf-modal-title" }, "工作流"),
+					h("div", { className: "vf-hint" }, "标记「全局」的来自公共工作流库,任何一集都能启用;启用后这一集默认用它。"),
+					error ? h("div", { className: "vf-err", role: "alert" }, error) : null,
+					items === null
+						? h("div", { className: "vf-hint" }, t("loading"))
+						: items.length === 0
+							? h("div", { className: "vf-empty" }, "还没有工作流。用「导入工作流」加一个,导入的会进全局库。")
+							: h(
+									"div",
+									{ className: "vf-recipe-list" },
+									items.map((item) =>
+										h(
+											"div",
+											{ className: "vf-recipe-item", key: item.id },
+											h("span", { className: "vf-recipe-name" }, item.name),
+											h("span", { className: "vf-hint" }, `${item.kind}${item.scope === "global" ? " · 全局" : " · 本集"}`),
+											item.isDefault ? h("span", { className: "vf-badge" }, "默认") : null,
+											h("span", { className: "vf-spacer" }),
+											item.scope === "project" && !item.enabled
+												? h("button", { className: "vf-btn", type: "button", onClick: () => promote(item.id) }, "提升到全局")
+												: null,
+											h(
+												"button",
+												{ className: "vf-btn primary", type: "button", disabled: item.isDefault, onClick: () => use(item.id) },
+												item.isDefault ? "已启用" : "在本集启用",
+											),
+										),
+									),
+								),
+					h(
+						"div",
+						{ className: "vf-row" },
+						h("span", { className: "vf-spacer" }),
+						h("button", { className: "vf-btn", type: "button", onClick: onClose }, t("close")),
+					),
+				),
+			);
+		}
+
 		/** 小窗对话:浮球 → 右侧面板。开局只有模型,没有工具。 */
 		function FloatingChat({ projectId, onChanged }) {
 			const [open, setOpen] = useState(false);
@@ -2314,6 +2393,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 			const [drafts, setDrafts] = useState({});
 			const [batchOpen, setBatchOpen] = useState(false);
 			const [batch, setBatch] = useState(null);
+			const [recipeOpen, setRecipeOpen] = useState(false);
 			const [injectOpen, setInjectOpen] = useState(false);
 			const [activeRenders, setActiveRenders] = useState([]);
 			const activeSeconds = useElapsed(activeRenders[0]?.startedAt ?? null);
@@ -3004,6 +3084,7 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 						},
 						t("batch"),
 					),
+					h("button", { className: "vf-btn", type: "button", onClick: () => setRecipeOpen(true) }, "工作流"),
 					batch
 						? h(BatchBar, {
 								batch,
@@ -3192,6 +3273,9 @@ button:has([data-video-factory-entry]) [class*="panelGlyph"]{overflow:visible;}
 					tab === "script" ? scriptPane : tab === "assets" ? assetsPane : tab === "shots" ? shotsPane : filmPane,
 				),
 				h(FloatingChat, { projectId, onChanged: () => load() }),
+				recipeOpen
+					? h(RecipePicker, { projectId, onClose: () => setRecipeOpen(false), onChanged: () => load() })
+					: null,
 				batchOpen
 					? h(BatchDialog, {
 							items: timeline,
